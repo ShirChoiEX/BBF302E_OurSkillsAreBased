@@ -1,0 +1,31 @@
+# Virtual environment
+env/
+venv/
+.venv/
+
+# Environment variables
+.env
+.flaskenv
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Flask
+instance/
+
+# Testing / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build / packaging
+build/
+dist/
+*.egg-info/
+
+# Editors and OS files
+.vscode/
+.idea/
+.DS_Store
+*.pdf
