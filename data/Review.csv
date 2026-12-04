@@ -1,0 +1,181 @@
+review_id,exchange_request_id,reviewer_id,reviewed_user_id,rating,comment,created_at
+1,1,33,36,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+2,1,36,33,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+3,2,29,42,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+4,2,42,29,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+5,3,9,14,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+6,3,14,9,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+7,4,21,37,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+8,4,37,21,3,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+9,5,20,46,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+10,5,46,20,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+11,6,16,32,3,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+12,6,32,16,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+13,7,38,46,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+14,7,46,38,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+15,8,5,12,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+16,8,12,5,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+17,9,40,45,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+18,9,45,40,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+19,10,4,27,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+20,10,27,4,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+21,11,13,26,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+22,11,26,13,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+23,12,11,44,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+24,12,44,11,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+25,13,15,40,3,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+26,13,40,15,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+27,14,14,25,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+28,14,25,14,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+29,15,4,42,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+30,15,42,4,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+31,16,39,42,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+32,16,42,39,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+33,17,25,43,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+34,17,43,25,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+35,18,12,14,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+36,18,14,12,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+37,19,8,13,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+38,19,13,8,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+39,20,17,43,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+40,20,43,17,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+41,21,14,38,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+42,21,38,14,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+43,22,6,30,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+44,22,30,6,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+45,23,17,28,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+46,23,28,17,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+47,24,16,45,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+48,24,45,16,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+49,25,14,41,3,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+50,25,41,14,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+51,26,19,35,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+52,26,35,19,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+53,27,6,45,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+54,27,45,6,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+55,28,3,9,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+56,28,9,3,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+57,29,31,44,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+58,29,44,31,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+59,30,12,20,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+60,30,20,12,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+61,31,6,9,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+62,31,9,6,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+63,32,35,37,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+64,32,37,35,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+65,33,3,37,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+66,33,37,3,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+67,34,17,42,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+68,34,42,17,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+69,35,28,41,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+70,35,41,28,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+71,36,13,44,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+72,36,44,13,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+73,37,30,39,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+74,37,39,30,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+75,38,34,37,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+76,38,37,34,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+77,39,12,29,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+78,39,29,12,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+79,40,7,39,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+80,40,39,7,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+81,41,8,17,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+82,41,17,8,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+83,42,22,35,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+84,42,35,22,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+85,43,22,26,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+86,43,26,22,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+87,44,17,27,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+88,44,27,17,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+89,45,8,16,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+90,45,16,8,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+91,46,11,31,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+92,46,31,11,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+93,47,8,40,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+94,47,40,8,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+95,48,27,33,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+96,48,33,27,3,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+97,49,26,29,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+98,49,29,26,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+99,50,22,42,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+100,50,42,22,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+101,51,22,23,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+102,51,23,22,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+103,52,14,21,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+104,52,21,14,3,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+105,53,10,30,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+106,53,30,10,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+107,54,4,13,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+108,54,13,4,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+109,55,4,44,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+110,55,44,4,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+111,56,21,45,3,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+112,56,45,21,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+113,57,27,40,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+114,57,40,27,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+115,58,12,17,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+116,58,17,12,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+117,59,21,42,3,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+118,59,42,21,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+119,60,26,44,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+120,60,44,26,3,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+121,61,5,44,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+122,61,44,5,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+123,62,15,42,3,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+124,62,42,15,3,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+125,63,31,35,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+126,63,35,31,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+127,64,33,45,3,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+128,64,45,33,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+129,65,22,41,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+130,65,41,22,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+131,66,4,7,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+132,66,7,4,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+133,67,25,35,3,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+134,67,35,25,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+135,68,8,30,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+136,68,30,8,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+137,69,10,34,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+138,69,34,10,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+139,70,36,39,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+140,70,39,36,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+141,71,4,37,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+142,71,37,4,3,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+143,72,25,41,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+144,72,41,25,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+145,73,3,40,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+146,73,40,3,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+147,74,29,41,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+148,74,41,29,3,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+149,75,4,26,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+150,75,26,4,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+151,76,36,42,3,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+152,76,42,36,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+153,77,45,46,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+154,77,46,45,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+155,78,24,28,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+156,78,28,24,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+157,79,12,32,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+158,79,32,12,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+159,80,28,35,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+160,80,35,28,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+161,81,30,36,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+162,81,36,30,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+163,82,23,34,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+164,82,34,23,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+165,83,26,35,3,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+166,83,35,26,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+167,84,30,31,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+168,84,31,30,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+169,85,20,40,3,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+170,85,40,20,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+171,86,5,35,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+172,86,35,5,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+173,87,30,38,3,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+174,87,38,30,4,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+175,88,8,24,5,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+176,88,24,8,4,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+177,89,20,35,4,Clear explanations and useful practice exercises.,2026-10-19 09:00:00
+178,89,35,20,5,"Good exchange, although scheduling took some time.",2026-10-19 09:00:00
+179,90,5,30,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
+180,90,30,5,5,Helpful session. We agreed on a follow-up practice plan.,2026-10-19 09:00:00
