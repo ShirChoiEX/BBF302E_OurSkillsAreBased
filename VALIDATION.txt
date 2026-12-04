@@ -1,0 +1,56 @@
+BBF302E database setup validation
+Date: 2026-12-04
+
+Database checks: PASS
+- Running MySQL 8.4.13 through Docker Compose.
+- All 12 planned tables created successfully using schema_complete.sql.
+- All sample rows loaded using seed_complete.sql.
+- 50 users; 2,466 total rows; every table count matches data/manifest.json.
+- 63 installed primary, foreign, unique and CHECK constraints.
+- All business-rule SELECTs in sql/03_verify.sql returned zero invalid rows.
+- Offline CSV checks passed for keys, references, enums, chronology and cross-table rules.
+- Split and complete SQL versions agree.
+
+Constraint rejection checks: PASS
+MySQL rejected duplicate usernames, orphan foreign keys, duplicate user-skill
+listings, self-conversations, ratings outside 1-5, self-reviews, deletion of a
+referenced user, invalid setting weights, duplicate profiles, CHANGE_EMAIL
+tokens without pending_email, and duplicate request/user consent keys.
+Test transactions were rolled back.
+
+Flask checks: PASS
+- GET / returned HTTP 200 with the skill catalog.
+- GET /health returned HTTP 200 with:
+  {"database_name":"skills_exchange","user_count":50}
+- GET /api/skills returned HTTP 200 and 15 catalog entries.
+- GET /api/skills?q=Python returned the Python catalog entry.
+- A quote/OR SQL-injection test string returned an empty result through the
+  parameterized search, without changing query structure.
+- Database interaction uses mysql-connector-python and raw SQL, without an ORM.
+
+Individual SQL example checks: PASS
+- Anthony: Conversation, Message, ExchangeRequest.
+- Emina: UserProfile, Review.
+- Nigar: User, AuthToken, ExchangeConsent.
+- Rafi: Skill, UserSkill.
+- Sarvar: Report, SystemSetting.
+Each file executed without error; mutations affected existing/new rows;
+ROLLBACK preserved all table contents. AUTO_INCREMENT counters may advance
+when rolled-back inserts are attempted; IDs need not be consecutive.
+
+Boundaries
+- No full feature implementation or authenticated Flask CRUD is included.
+- No triggers, stored procedures, or user-defined SQL functions are included.
+- Cross-table business rules are checked in the seed; future application writes
+  must enforce them using authorized raw SQL transactions as planned in Milestone 2.
+- SQL examples are assigned drafts, not evidence of each member's authorship.
+- No Git commits, pushes, or pull requests were performed.
+
+Running local services
+Flask: http://127.0.0.1:5001/
+Database check: http://127.0.0.1:5001/health
+MySQL: 127.0.0.1:3307, database skills_exchange, user skills_app.
+The local database password is stored in the Git-ignored .env file.
+Stop services with: docker compose stop
+
+Generator reproducibility: PASS. The delivered generator recreated all CSVs, the manifest, all per-table seed files and seed_complete.sql byte for byte in a separate temporary folder. The live database was not changed.
