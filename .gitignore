@@ -29,3 +29,6 @@ dist/
 .idea/
 .DS_Store
 *.pdf
+
+# Database project additions
+*.log
