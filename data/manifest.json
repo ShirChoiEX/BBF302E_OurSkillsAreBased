@@ -1,0 +1,19 @@
+{
+  "seed": 302,
+  "users": 50,
+  "total_rows": 2466,
+  "row_counts": {
+    "User": 50,
+    "UserProfile": 50,
+    "AuthToken": 35,
+    "Skill": 15,
+    "UserSkill": 160,
+    "Conversation": 110,
+    "Message": 1500,
+    "ExchangeRequest": 180,
+    "ExchangeConsent": 120,
+    "Review": 180,
+    "Report": 60,
+    "SystemSetting": 6
+  }
+}
