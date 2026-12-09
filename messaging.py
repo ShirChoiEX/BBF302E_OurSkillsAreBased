@@ -160,3 +160,130 @@ def read_message(mid):
                 (mid,))
         get_db().commit()
     return jsonify(message_id=mid, read=True)
+
+
+def exchange_for_member(request_id, locked=False):
+    suffix = ' FOR UPDATE' if locked else ''
+    row = query(
+        'SELECT request_id,conversation_id,requester_id,recipient_id,'
+        'requester_skill_id,recipient_skill_id,status '
+        'FROM ExchangeRequest WHERE request_id=%s' + suffix,
+        (request_id,), one=True)
+    if row is None:
+        return None, error('Exchange request not found.', 404)
+    if g.user['user_id'] not in (row['requester_id'], row['recipient_id']):
+        return None, error('Not an exchange participant.', 403)
+    return row, None
+
+
+@messaging.route('/api/exchanges', methods=['GET', 'POST'])
+@login_required
+def exchanges():
+    uid = g.user['user_id']
+    if request.method == 'GET':
+        direction = request.args.get('direction', 'all')
+        status = request.args.get('status')
+        if direction not in ('all', 'incoming', 'outgoing'):
+            return error('direction must be all, incoming or outgoing.', 400)
+        allowed = ('PENDING', 'ACCEPTED', 'REJECTED', 'COMPLETED', 'CANCELED')
+        if status is not None and status not in allowed:
+            return error('Invalid exchange status.', 400)
+        where = ('recipient_id=%s' if direction == 'incoming' else
+                 'requester_id=%s' if direction == 'outgoing' else
+                 '(requester_id=%s OR recipient_id=%s)')
+        parameters = (uid, uid) if direction == 'all' else (uid,)
+        if status is not None:
+            where += ' AND status=%s'
+            parameters += (status,)
+        rows = query(
+            'SELECT request_id,conversation_id,requester_id,recipient_id,'
+            'requester_skill_id,recipient_skill_id,status,note,created_at,'
+            'responded_at,completed_at FROM ExchangeRequest WHERE ' + where +
+            ' ORDER BY created_at DESC,request_id DESC LIMIT 100', parameters)
+        return jsonify(rows)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error('JSON object required.', 400)
+    cid = positive_id(data.get('conversation_id'))
+    requester_listing = positive_id(data.get('requester_skill_id'))
+    recipient_listing = positive_id(data.get('recipient_skill_id'))
+    if None in (cid, requester_listing, recipient_listing):
+        return error('Valid conversation and listing IDs are required.', 400)
+    note = data.get('note')
+    if note is not None and (not isinstance(note, str) or len(note) > 2000):
+        return error('note must be text up to 2000 characters.', 400)
+    chat, denied = conversation_for_member(cid)
+    if denied:
+        return denied
+    recipient = chat['user_high_id'] if uid == chat['user_low_id'] else chat['user_low_id']
+    low, high = sorted((uid, recipient))
+    users = query('SELECT user_id,status FROM `User` WHERE user_id IN (%s,%s) '
+                  'ORDER BY user_id FOR UPDATE', (low, high))
+    if len(users) != 2 or any(user['status'] != 'ACTIVE' for user in users):
+        return error('Both users must be active.', 409)
+    # Lock the chat so two simultaneous proposals in it cannot pass the duplicate check.
+    query('SELECT conversation_id FROM Conversation WHERE conversation_id=%s FOR UPDATE',
+          (cid,), one=True)
+    for listing, owner in ((requester_listing, uid), (recipient_listing, recipient)):
+        if query('SELECT user_skill_id FROM UserSkill WHERE user_skill_id=%s '
+                 "AND user_id=%s AND skill_type='OFFER' AND is_active=TRUE FOR UPDATE",
+                 (listing, owner), one=True) is None:
+            return error('Each user must select their own active OFFER listing.', 400)
+    duplicate = query(
+        'SELECT request_id FROM ExchangeRequest WHERE conversation_id=%s '
+        'AND requester_skill_id=%s AND recipient_skill_id=%s '
+        "AND status IN ('PENDING','ACCEPTED') LIMIT 1",
+        (cid, requester_listing, recipient_listing), one=True)
+    if duplicate:
+        return error('An open request for these listings already exists.', 409)
+    rid, _ = execute(
+        'INSERT INTO ExchangeRequest(conversation_id,requester_id,recipient_id,'
+        'requester_skill_id,recipient_skill_id,status,note) '
+        "VALUES(%s,%s,%s,%s,%s,'PENDING',%s)",
+        (cid, uid, recipient, requester_listing, recipient_listing, note))
+    get_db().commit()
+    return jsonify(request_id=rid, status='PENDING'), 201
+
+
+@messaging.patch('/api/exchanges/<int:rid>/status')
+@login_required
+def exchange_status(rid):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get('status') not in (
+            'ACCEPTED', 'REJECTED', 'CANCELED', 'COMPLETED'):
+        return error('Valid target status required.', 400)
+    target = data['status']
+    # Match the account-first lock order used when creating requests or banning a user.
+    initial, denied = exchange_for_member(rid)
+    if denied:
+        return denied
+    low, high = sorted((initial['requester_id'], initial['recipient_id']))
+    users = query('SELECT user_id,status FROM `User` WHERE user_id IN (%s,%s) '
+                  'ORDER BY user_id FOR UPDATE', (low, high))
+    if len(users) != 2 or any(user['status'] != 'ACTIVE' for user in users):
+        return error('Both users must be active.', 409)
+    row, denied = exchange_for_member(rid, locked=True)
+    if denied:
+        return denied
+    uid = g.user['user_id']
+    if row['status'] == 'PENDING' and target in ('ACCEPTED', 'REJECTED'):
+        if uid != row['recipient_id']:
+            return error('Only the recipient may respond.', 403)
+        statement = 'UPDATE ExchangeRequest SET status=%s,responded_at=NOW() '
+        expected = 'PENDING'
+    elif row['status'] == 'PENDING' and target == 'CANCELED':
+        if uid != row['requester_id']:
+            return error('Only the requester may cancel.', 403)
+        statement = 'UPDATE ExchangeRequest SET status=%s '
+        expected = 'PENDING'
+    elif row['status'] == 'ACCEPTED' and target == 'COMPLETED':
+        statement = 'UPDATE ExchangeRequest SET status=%s,completed_at=NOW() '
+        expected = 'ACCEPTED'
+    else:
+        return error('Invalid status transition.', 409)
+    _, affected = execute(statement + 'WHERE request_id=%s AND status=%s',
+                          (target, rid, expected))
+    if affected != 1:
+        return error('Request state changed; retry.', 409)
+    get_db().commit()
+    return jsonify(request_id=rid, status=target)
