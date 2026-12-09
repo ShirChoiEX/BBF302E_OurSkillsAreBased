@@ -6,7 +6,7 @@ MySQL SQL for BBF302E Milestone 2's 12-table model, plus a Flask demo with prote
 
 Docker runs MySQL 8.4 with InnoDB. For a native setup, use MySQL 8.0.16 or later; earlier versions do not enforce CHECK constraints. The Flask demo uses the proposal's mysql-connector driver directly.
 
-This package covers schema creation, initial data, public Flask queries, and protected direct messaging. Full application features, login, and exchange-request routes are still pending. The SQL CRUD examples are drafts for each assigned member to review and explain; their presence does not prove individual authorship.
+This package covers schema creation, initial data, public Flask queries, protected direct messaging, and exchange requests. Full application features and login are still pending. The SQL CRUD examples are drafts for each assigned member to review and explain; their presence does not prove individual authorship.
 
 ## Run with Docker
 
@@ -27,7 +27,7 @@ docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_
 docker compose stop
 ```
 
-The public Flask demo has three GET routes. The protected conversation and message routes in `messaging.py` use raw SQL, one database transaction per request, and bearer JWT verification in `auth.py`. Set a long random `JWT_SECRET` in your local `.env` before starting Flask. A login route is not yet provided; the accounts owner can call `issue_token()` after checking credentials. Exchange-request routes are still pending. Search uses bound parameters, and private profile fields are not returned.
+The public Flask demo has three GET routes. The protected conversation, message, and exchange-request routes in `messaging.py` use raw SQL, one database transaction per request, and bearer JWT verification in `auth.py`. Set a long random `JWT_SECRET` in your local `.env` before starting Flask. A login route is not yet provided; the accounts owner can call `issue_token()` after checking credentials. Search uses bound parameters, and private profile fields are not returned.
 
 ## Create the database without Docker
 
