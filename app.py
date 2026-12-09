@@ -1,9 +1,13 @@
-"""Small read-only milestone demo. Run on localhost; full authentication is future work."""
+"""Skill catalog demo and protected messaging routes."""
 from flask import Flask, jsonify, render_template_string, request
 from mysql.connector import Error
 from db import connect
+from db import close_db
+from messaging import messaging
 
 app=Flask(__name__)
+app.teardown_appcontext(close_db)
+app.register_blueprint(messaging)
 
 
 def query(sql, parameters=()):

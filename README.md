@@ -1,12 +1,12 @@
 # Skill Exchange Platform: database setup
 
-MySQL SQL for BBF302E Milestone 2's 12-table model, plus a small Flask connection/query demo. Docker runs MySQL and Flask locally. There is no ORM, stored procedure, trigger, or user-defined SQL function.
+MySQL SQL for BBF302E Milestone 2's 12-table model, plus a Flask demo with protected direct messaging routes. Docker runs MySQL and Flask locally. There is no ORM, stored procedure, trigger, or user-defined SQL function.
 
 ## Requirements and scope
 
 Docker runs MySQL 8.4 with InnoDB. For a native setup, use MySQL 8.0.16 or later; earlier versions do not enforce CHECK constraints. The Flask demo uses the proposal's mysql-connector driver directly.
 
-This package covers schema creation, initial data, and a minimal Flask raw SQL demonstration. Full application features, authentication, and Flask CRUD integration are outside this setup. The CRUD examples are drafts for each assigned member to review, execute, explain, and commit themselves. They do not prove individual authorship or contribution.
+This package covers schema creation, initial data, public Flask queries, and protected direct messaging. Full application features, login, and exchange-request routes are still pending. The SQL CRUD examples are drafts for each assigned member to review and explain; their presence does not prove individual authorship.
 
 ## Run with Docker
 
@@ -17,7 +17,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Open http://127.0.0.1:5001/ for the skill catalog, `/health` for a raw SQL database check, and `/api/skills?q=Python` for a parameterized search query. The demo exposes public catalog data only. It is a local Flask development server with debug disabled.
+Open http://127.0.0.1:5001/ for the skill catalog, `/health` for a raw SQL database check, and `/api/skills?q=Python` for a parameterized search query. Conversation and message endpoints require a bearer token. This is a local Flask development server with debug disabled.
 
 Docker maps MySQL to localhost port 3307 and Flask to localhost port 5001. Tables and sample rows load automatically on the first startup of the new named MySQL volume. Docker creates the database, so do not also run `00_create_database.sql` on that initialized database. The named volume preserves records after containers stop; editing seed files will not reload an existing volume.
 
@@ -27,7 +27,7 @@ docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_
 docker compose stop
 ```
 
-The Flask code uses only Flask and mysql-connector-python. `db.py` opens direct connections; `app.py` contains three GET routes and a small query helper. Each query closes its connection. Search uses bound parameters and no account credentials or private profile fields are returned. Stored business operations are not implemented.
+The public Flask demo has three GET routes. The protected conversation and message routes in `messaging.py` use raw SQL, one database transaction per request, and bearer JWT verification in `auth.py`. Set a long random `JWT_SECRET` in your local `.env` before starting Flask. A login route is not yet provided; the accounts owner can call `issue_token()` after checking credentials. Exchange-request routes are still pending. Search uses bound parameters, and private profile fields are not returned.
 
 ## Create the database without Docker
 
