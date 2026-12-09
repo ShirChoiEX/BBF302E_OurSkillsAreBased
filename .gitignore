@@ -32,3 +32,6 @@ dist/
 
 # Database project additions
 *.log
+
+# Large generated data sets (recreate with scripts/generate_data.py)
+generated/
