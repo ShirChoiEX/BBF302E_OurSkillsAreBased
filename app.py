@@ -118,6 +118,41 @@ def index():
         </body></html>''',rows=rows)
 
 
+@app.post('/api/register')
+def register():
+    data = body()
+    email = text(data, 'email', 254).lower()
+    username = text(data, 'username', 50)
+    name = text(data, 'full_name', 100)
+    password = text(data, 'password', 100)
+    if '@' not in email or not 8 <= len(password.encode()) <= 72:
+        abort(400, 'Provide an email and a password of 8–72 bytes.')
+    hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+    uid, _ = execute('INSERT INTO `User` (email,username,password_hash,full_name) VALUES (%s,%s,%s,%s)',
+                     (email, username, hashed, name))
+    execute('INSERT INTO UserProfile (user_id) VALUES (%s)', (uid,))
+    get_db().commit()
+    return jsonify(user_id=uid, status='PENDING', message='Account created. Email verification delivery remains pending implementation.'), 201
+
+
+@app.post('/api/login')
+def login():
+    data = body()
+    identifier = text(data, 'identifier', 254)
+    password = text(data, 'password', 100)
+    matches = query('SELECT user_id,password_hash,role,status FROM `User` WHERE email=%s OR username=%s',
+                    (identifier, identifier))
+    user = matches[0] if len(matches) == 1 else None
+    if len(password.encode()) > 72 or not user or user['status'] != 'ACTIVE':
+        abort(401, 'Invalid credentials or inactive account.')
+    if not bcrypt.checkpw(password.encode(), user['password_hash'].encode()):
+        abort(401, 'Invalid credentials or inactive account.')
+    execute('UPDATE `User` SET last_active_at=UTC_TIMESTAMP() WHERE user_id=%s', (user['user_id'],))
+    get_db().commit()
+    token = issue_token(user['user_id'])
+    return jsonify(token=token, user_id=user['user_id'], role=user['role'])
+
+
 @app.get('/api/skills')
 def skills():
     search=request.args.get('q','').strip()
@@ -130,6 +165,27 @@ def skills():
         WHERE s.is_active=TRUE AND s.skill_name LIKE %s
         GROUP BY s.skill_id,s.skill_name,s.category ORDER BY s.skill_name
     ''',('%'+search+'%',)))
+
+
+@app.route('/api/exchanges/<int:rid>/consent', methods=['GET', 'PUT', 'DELETE'])
+@login_required
+def consent(rid):
+    row = exchange_for_member(rid)
+    uid = g.user['user_id']
+    if row['status'] not in ('ACCEPTED', 'COMPLETED'):
+        abort(409, 'Consent requires an accepted or completed exchange.')
+    if request.method == 'PUT':
+        execute('''INSERT INTO ExchangeConsent(request_id,user_id) VALUES(%s,%s)
+            ON DUPLICATE KEY UPDATE consented_at=UTC_TIMESTAMP(),revoked_at=NULL''', (rid, uid))
+        get_db().commit()
+    elif request.method == 'DELETE':
+        execute('UPDATE ExchangeConsent SET revoked_at=UTC_TIMESTAMP() WHERE request_id=%s AND user_id=%s', (rid, uid))
+        get_db().commit()
+    records = query('SELECT user_id,consented_at,revoked_at FROM ExchangeConsent WHERE request_id=%s', (rid,))
+    mutual = len(records) == 2 and all(r['revoked_at'] is None for r in records)
+    contacts = query('SELECT user_id,contact_email,contact_phone FROM UserProfile WHERE user_id IN (%s,%s)',
+                     (row['requester_id'], row['recipient_id'])) if mutual else []
+    return jsonify(consents=records, mutual_consent=mutual, contacts=contacts)
 
 
 if __name__ == '__main__':
