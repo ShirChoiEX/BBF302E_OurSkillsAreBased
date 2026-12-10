@@ -254,6 +254,7 @@ def search_users():
     return jsonify(rows)
 
 
+
 @app.get('/api/popular')
 def popular():
     return jsonify(users=query(POPULAR_USERS + ' LIMIT 10'),
@@ -276,6 +277,16 @@ def recommendations():
                          if not fallback else 'Popular active user shown because no skill matches were found.')
     configured = query("SELECT setting_value FROM SystemSetting WHERE setting_key='recommendation_limit'", one=True)
     return jsonify(users=rows[:min(10, int(configured['setting_value']))], fallback=fallback)
+
+
+@app.get('/api/me/ranking')
+@login_required
+def ranking():
+    rows = query(POPULAR_USERS)
+    for rank, row in enumerate(rows, 1):
+        if row['user_id'] == g.user['user_id']:
+            return jsonify(rank=rank, **row)
+    abort(404, 'Ranking unavailable.')
 
 
 @app.delete('/api/me')
@@ -372,6 +383,81 @@ def reports():
                            (uid, other, cid, text(data, 'reason', 120), text(data, 'details', 5000, False)))
     get_db().commit()
     return jsonify(report_id=report_id), 201
+
+
+@app.get('/api/admin/reports')
+@admin_required
+def admin_reports():
+    status = request.args.get('status', '')
+    if status not in ('', 'OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'):
+        abort(400, 'Invalid report status.')
+    return jsonify(query('SELECT * FROM Report WHERE (%s=\'\' OR status=%s) ORDER BY created_at DESC LIMIT 100', (status, status)))
+
+
+@app.get('/api/admin/reports/<int:report_id>/messages')
+@admin_required
+def reported_messages(report_id):
+    row = query("SELECT conversation_id FROM Report WHERE report_id=%s AND status IN ('OPEN','UNDER_REVIEW')", (report_id,), one=True)
+    if not row or not row['conversation_id']:
+        abort(404, 'No conversation under investigation for this report.')
+    app.logger.info('Admin %s inspected report %s conversation %s at %s',
+                    g.user['user_id'], report_id, row['conversation_id'], datetime.now(timezone.utc).isoformat())
+    return jsonify(query('SELECT * FROM Message WHERE conversation_id=%s ORDER BY sent_at DESC LIMIT 100', (row['conversation_id'],)))
+
+
+@app.patch('/api/admin/reports/<int:report_id>')
+@admin_required
+def moderate_report(report_id):
+    row = query('SELECT reported_user_id FROM Report WHERE report_id=%s FOR UPDATE', (report_id,), one=True)
+    if not row:
+        abort(404, 'Report not found.')
+    data = body()
+    status = data.get('status')
+    if status not in ('UNDER_REVIEW', 'RESOLVED', 'DISMISSED'):
+        abort(400, 'Invalid report status.')
+    if 'ban' in data:
+        if not isinstance(data['ban'], bool) or status != 'RESOLVED':
+            abort(400, 'A ban/unban action requires boolean ban and RESOLVED status.')
+        target = query('SELECT role,status FROM `User` WHERE user_id=%s FOR UPDATE', (row['reported_user_id'],), one=True)
+        if target['role'] == 'ADMIN' or target['status'] in ('DELETED', 'PENDING'):
+            abort(409, 'This account cannot be banned or unbanned here.')
+        execute('UPDATE `User` SET status=%s WHERE user_id=%s', ('BANNED' if data['ban'] else 'ACTIVE', row['reported_user_id']))
+    execute('UPDATE Report SET status=%s,handled_by_id=%s WHERE report_id=%s', (status, g.user['user_id'], report_id))
+    get_db().commit()
+    return jsonify(message='Report and account action committed together.')
+
+
+@app.get('/api/admin/stats')
+@admin_required
+def statistics():
+    return jsonify(users=query('SELECT status,COUNT(*) AS count FROM `User` GROUP BY status'),
+        requests=query('SELECT status,COUNT(*) AS count FROM ExchangeRequest GROUP BY status'),
+        totals=query('''SELECT (SELECT COUNT(*) FROM Message) AS messages,
+        (SELECT COUNT(*) FROM Report WHERE status='OPEN') AS open_reports,
+        (SELECT COUNT(*) FROM `User` WHERE last_active_at>=UTC_TIMESTAMP()-INTERVAL 7 DAY) AS active_7_days,
+        (SELECT COUNT(*) FROM `User` WHERE last_active_at>=UTC_TIMESTAMP()-INTERVAL 30 DAY) AS active_30_days''', one=True))
+
+
+@app.route('/api/admin/settings', methods=['GET', 'PATCH'])
+@admin_required
+def settings():
+    if request.method == 'PATCH':
+        data = body()
+        key = text(data, 'setting_key', 80)
+        try:
+            value = float(data.get('setting_value'))
+        except (ValueError, TypeError):
+            abort(400, 'Invalid numeric setting.')
+        allowed = {'rating_weight', 'exchange_weight', 'skill_match_weight', 'activity_weight'}
+        if key in allowed:
+            valid = 0 <= value <= 1
+        else:
+            valid = key in ('search_limit', 'recommendation_limit') and 1 <= value <= 100 and value.is_integer()
+        if not valid:
+            abort(400, 'Setting name or value is outside its allowed range.')
+        execute('UPDATE SystemSetting SET setting_value=%s,updated_by_id=%s WHERE setting_key=%s', (value, g.user['user_id'], key))
+        get_db().commit()
+    return jsonify(query('SELECT * FROM SystemSetting ORDER BY setting_key'))
 
 
 @app.route('/api/admin/skills', methods=['POST'])

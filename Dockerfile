@@ -1,7 +1,12 @@
 FROM python:3.13-slim
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py db.py auth.py messaging.py ./
+COPY requirements.txt requirements-data.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-data.txt
+COPY app.py db.py queries.py auth.py messaging.py ./
+COPY templates ./templates
+COPY scripts ./scripts
+COPY tests ./tests
+COPY sql ./sql
+COPY data/manifest.json ./data/manifest.json
 EXPOSE 5001
 CMD ["flask", "--app", "app", "run", "--host=0.0.0.0", "--port=5001"]

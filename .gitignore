@@ -35,3 +35,10 @@ dist/
 
 # Large generated data sets (recreate with scripts/generate_data.py)
 generated/
+
+# Local integration safety copies
+local-backups/
+
+# Local commit-planning helpers
+/COMMIT_STEPS.md
+/scripts/stage_app_member.py
