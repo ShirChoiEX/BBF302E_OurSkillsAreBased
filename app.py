@@ -19,9 +19,6 @@ app.teardown_appcontext(close_db)
 app.register_blueprint(messaging)
 
 
-from flask import render_template_string
-
-
 def body():
     data = request.get_json()
     if not isinstance(data, dict):
@@ -101,21 +98,11 @@ def health():
 
 @app.get('/')
 def index():
-    rows=query('''SELECT s.skill_name,s.category,COUNT(us.user_skill_id) AS offers
-        FROM Skill s
-        LEFT JOIN (UserSkill us INNER JOIN `User` u ON u.user_id=us.user_id AND u.status='ACTIVE')
-            ON us.skill_id=s.skill_id AND us.skill_type='OFFER' AND us.is_active=TRUE
-        WHERE s.is_active=TRUE GROUP BY s.skill_id,s.skill_name,s.category
-        ORDER BY s.skill_name''')
-    return render_template_string('''<!doctype html><html lang="en"><meta charset="utf-8">
-        <title>Our Skills Are Based</title><body>
-        <h1>Skill Exchange Platform</h1><p>MySQL + Flask milestone demo</p>
-        <p><a href="/health">Database connection check</a> |
-        <a href="/api/skills">Skills JSON query</a></p>
-        <table><thead><tr><th>Skill</th><th>Category</th><th>Active offers</th></tr></thead>
-        <tbody>{% for row in rows %}<tr><td>{{ row.skill_name }}</td>
-        <td>{{ row.category }}</td><td>{{ row.offers }}</td></tr>{% endfor %}</tbody></table>
-        </body></html>''',rows=rows)
+    rows = query('''SELECT s.skill_id,s.skill_name,s.category,COUNT(us.user_skill_id) AS offer_count
+        FROM Skill s LEFT JOIN (UserSkill us JOIN `User` u ON u.user_id=us.user_id AND u.status='ACTIVE')
+        ON us.skill_id=s.skill_id AND us.skill_type='OFFER' AND us.is_active=TRUE
+        WHERE s.is_active=TRUE GROUP BY s.skill_id ORDER BY s.skill_name''')
+    return render_template('index.html', skills=rows)
 
 
 @app.post('/api/register')
@@ -167,6 +154,53 @@ def skills():
     ''',('%'+search+'%',)))
 
 
+@app.get('/api/users/<int:uid>')
+def public_profile(uid):
+    profile = query('''SELECT u.user_id,u.username,u.full_name,p.bio,p.profile_image_url,
+        (SELECT AVG(rating) FROM Review WHERE reviewed_user_id=u.user_id) AS average_rating,
+        (SELECT COUNT(*) FROM Review WHERE reviewed_user_id=u.user_id) AS review_count
+        FROM `User` u LEFT JOIN UserProfile p USING (user_id)
+        WHERE u.user_id=%s AND u.status='ACTIVE' ''', (uid,), one=True)
+    if not profile:
+        abort(404, 'Active profile not found.')
+    profile['listings'] = query('''SELECT us.user_skill_id,s.skill_name,us.skill_type,us.proficiency,us.description
+        FROM UserSkill us JOIN Skill s USING(skill_id)
+        WHERE us.user_id=%s AND us.is_active=TRUE AND s.is_active=TRUE''', (uid,))
+    profile['reviews'] = query('''SELECT review_id,reviewer_id,rating,comment,created_at
+        FROM Review WHERE reviewed_user_id=%s ORDER BY created_at DESC LIMIT 20''', (uid,))
+    return jsonify(profile)
+
+
+@app.route('/api/me/profile', methods=['GET', 'PATCH'])
+@login_required
+def own_profile():
+    uid = g.user['user_id']
+    if request.method == 'PATCH':
+        data = body()
+        fields = {'bio': 5000, 'profile_image_url': 500, 'contact_email': 254, 'contact_phone': 30}
+        changes = {key: text(data, key, maximum, False) for key, maximum in fields.items() if key in data}
+        if not changes:
+            abort(400, 'No editable profile fields were supplied.')
+        execute('UPDATE UserProfile SET ' + ','.join(key + '=%s' for key in changes) + ' WHERE user_id=%s',
+                tuple(changes.values()) + (uid,))
+        get_db().commit()
+    return jsonify(query('SELECT * FROM UserProfile WHERE user_id=%s', (uid,), one=True))
+
+
+@app.delete('/api/me')
+@login_required
+def delete_account():
+    password = text(body(), 'password', 100)
+    row = query('SELECT password_hash FROM `User` WHERE user_id=%s FOR UPDATE', (g.user['user_id'],), one=True)
+    if len(password.encode()) > 72 or not bcrypt.checkpw(password.encode(), row['password_hash'].encode()):
+        abort(403, 'Password confirmation failed.')
+    execute("UPDATE `User` SET status='DELETED',deleted_at=UTC_TIMESTAMP(),full_name='Deleted user' WHERE user_id=%s", (g.user['user_id'],))
+    execute('UPDATE UserSkill SET is_active=FALSE WHERE user_id=%s', (g.user['user_id'],))
+    execute('UPDATE UserProfile SET bio=NULL,profile_image_url=NULL,contact_email=NULL,contact_phone=NULL WHERE user_id=%s', (g.user['user_id'],))
+    get_db().commit()
+    return jsonify(message='Account closed and private profile cleared.')
+
+
 @app.route('/api/exchanges/<int:rid>/consent', methods=['GET', 'PUT', 'DELETE'])
 @login_required
 def consent(rid):
@@ -186,6 +220,67 @@ def consent(rid):
     contacts = query('SELECT user_id,contact_email,contact_phone FROM UserProfile WHERE user_id IN (%s,%s)',
                      (row['requester_id'], row['recipient_id'])) if mutual else []
     return jsonify(consents=records, mutual_consent=mutual, contacts=contacts)
+
+
+@app.post('/api/exchanges/<int:rid>/reviews')
+@login_required
+def create_review(rid):
+    row = exchange_for_member(rid)
+    if row['status'] != 'COMPLETED':
+        abort(409, 'Only completed exchanges can be reviewed.')
+    data = body()
+    rating = integer(data.get('rating'), 'rating')
+    if rating > 5:
+        abort(400, 'Rating must be 1–5.')
+    other = row['recipient_id'] if g.user['user_id'] == row['requester_id'] else row['requester_id']
+    review_id, _ = execute('INSERT INTO Review(exchange_request_id,reviewer_id,reviewed_user_id,rating,comment) VALUES(%s,%s,%s,%s,%s)',
+                           (rid, g.user['user_id'], other, rating, text(data, 'comment', 5000, False)))
+    get_db().commit()
+    return jsonify(review_id=review_id), 201
+
+
+@app.route('/api/reviews/<int:review_id>', methods=['PATCH', 'DELETE'])
+@login_required
+def edit_review(review_id):
+    row = query('SELECT reviewer_id FROM Review WHERE review_id=%s FOR UPDATE', (review_id,), one=True)
+    if not row:
+        abort(404, 'Review not found.')
+    if row['reviewer_id'] != g.user['user_id']:
+        abort(403, 'Only the reviewer may edit this review.')
+    if request.method == 'DELETE':
+        execute('DELETE FROM Review WHERE review_id=%s', (review_id,))
+    else:
+        data = body()
+        rating = integer(data.get('rating'), 'rating')
+        if rating > 5:
+            abort(400, 'Rating must be 1–5.')
+        execute('UPDATE Review SET rating=%s,comment=%s WHERE review_id=%s', (rating, text(data, 'comment', 5000, False), review_id))
+    get_db().commit()
+    return jsonify(message='Review updated.')
+
+
+@app.route('/api/reports', methods=['GET', 'POST'])
+@login_required
+def reports():
+    uid = g.user['user_id']
+    if request.method == 'GET':
+        return jsonify(query('SELECT * FROM Report WHERE reporter_id=%s ORDER BY created_at DESC LIMIT 100', (uid,)))
+    data = body()
+    other = integer(data.get('reported_user_id'), 'reported_user_id')
+    if uid == other:
+        abort(400, 'You cannot report yourself.')
+    if not query('SELECT user_id FROM `User` WHERE user_id=%s', (other,), one=True):
+        abort(404, 'User not found.')
+    cid = data.get('conversation_id')
+    if cid is not None:
+        cid = integer(cid, 'conversation_id')
+        chat = conversation_for_member(cid)
+        if other not in (chat['user_low_id'], chat['user_high_id']):
+            abort(400, 'Reported user must be the other participant.')
+    report_id, _ = execute('INSERT INTO Report(reporter_id,reported_user_id,conversation_id,reason,details) VALUES(%s,%s,%s,%s,%s)',
+                           (uid, other, cid, text(data, 'reason', 120), text(data, 'details', 5000, False)))
+    get_db().commit()
+    return jsonify(report_id=report_id), 201
 
 
 if __name__ == '__main__':

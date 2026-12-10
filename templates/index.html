@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Skills Are Based</title>
+<style>body{font:16px system-ui;max-width:1000px;margin:32px auto;padding:0 20px;color:#172b3a}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}input,select,textarea,button{font:inherit;padding:8px;margin:4px 0}textarea,pre{width:100%;box-sizing:border-box}pre{background:#f1f4f6;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}button{cursor:pointer}small{display:block;color:#465b6b}</style></head>
+<body><h1>Our Skills Are Based</h1><p>Skill exchange platform · Milestone 3</p>
+<p><a href="/health">Database check</a> · <a href="/api/popular">Popular users</a> · <a href="/api/skills">Skill catalog JSON</a></p>
+<h2>Skill catalog</h2><table><tr><th>Skill</th><th>Category</th><th>Active offers</th></tr>
+{% for s in skills %}<tr><td>{{s.skill_name}}</td><td>{{s.category}}</td><td>{{s.offer_count}}</td></tr>{% endfor %}</table>
+<h2>Search members</h2><input id="keyword" placeholder="Skill, category, username or bio"><button id="search">Search</button>
+<h2>Sign in for the demo</h2><small>Seeded account: demo1; demo password: SkillsDemo2026!</small>
+<input id="identifier" value="demo1" aria-label="Username"><input id="password" type="password" aria-label="Password" placeholder="Password"><button id="login">Sign in</button><button id="logout">Sign out</button><p id="login-status">Not signed in.</p>
+<h2>Try an API operation</h2><small>Use JSON requests to demonstrate profile, listing, message and exchange operations. The token stays in memory until you sign out or reload.</small>
+<select id="method" aria-label="HTTP method"><option>GET</option><option>POST</option><option>PATCH</option><option>PUT</option><option>DELETE</option></select>
+<input id="path" value="/api/me/profile" size="42" aria-label="API path"><br>
+<textarea id="payload" rows="4" aria-label="JSON request body">{}</textarea><button id="send">Run request</button>
+<h2>Response</h2><pre id="output">Choose an operation above.</pre>
+<script>
+let token = '';
+const el = id => document.getElementById(id);
+async function call(path, method='GET', data=null){
+ if(!path.startsWith('/api/') || path.startsWith('//')) throw Error('Use an /api/ path.');
+ const headers = {'Content-Type':'application/json'};
+ if(token) headers.Authorization='Bearer '+token;
+ const response=await fetch(path,{method,headers,body:data===null?undefined:JSON.stringify(data)});
+ const result=await response.json();
+ el('output').textContent=method+' '+path+' → HTTP '+response.status+'\n'+JSON.stringify(result,null,2);
+ return {status:response.status,data:result};
+}
+el('login').onclick=async()=>{try{const r=await call('/api/login','POST',{identifier:el('identifier').value,password:el('password').value});if(r.status===200){token=r.data.token;el('login-status').textContent='Signed in as '+el('identifier').value+' ('+r.data.role+').';el('output').textContent='Login successful. Token held in this page only.';}}catch(e){el('output').textContent=e.message;}};
+el('logout').onclick=()=>{token='';el('password').value='';el('login-status').textContent='Signed out locally. Existing tokens expire after one hour.';};
+el('search').onclick=()=>call('/api/search?q='+encodeURIComponent(el('keyword').value)).catch(e=>el('output').textContent=e.message);
+el('send').onclick=()=>{try{call(el('path').value,el('method').value,el('method').value==='GET'?null:JSON.parse(el('payload').value)).catch(e=>el('output').textContent=e.message);}catch(e){el('output').textContent='Invalid JSON: '+e.message;}};
+</script></body></html>
