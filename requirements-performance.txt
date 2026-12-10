@@ -1,0 +1,2 @@
+# Optional plotting only; generation/timing use the main application requirements.
+matplotlib>=3.8,<4

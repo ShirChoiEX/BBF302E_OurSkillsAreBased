@@ -9,6 +9,7 @@ from flask import Flask, abort, g, jsonify, render_template, request
 from mysql.connector import Error
 from werkzeug.exceptions import HTTPException
 from db import get_db, query, execute, close_db
+from queries import POPULAR_USERS, RECOMMENDATIONS
 from auth import login_required, issue_token
 from messaging import messaging
 
@@ -142,16 +143,12 @@ def login():
 
 @app.get('/api/skills')
 def skills():
-    search=request.args.get('q','').strip()
-    # Parameters keep user input separate from SQL.
-    return jsonify(query('''
-        SELECT s.skill_id,s.skill_name,s.category,COUNT(us.user_skill_id) AS offer_count
-        FROM Skill s
-        LEFT JOIN (UserSkill us INNER JOIN `User` u ON u.user_id=us.user_id AND u.status='ACTIVE')
-            ON us.skill_id=s.skill_id AND us.skill_type='OFFER' AND us.is_active=TRUE
-        WHERE s.is_active=TRUE AND s.skill_name LIKE %s
-        GROUP BY s.skill_id,s.skill_name,s.category ORDER BY s.skill_name
-    ''',('%'+search+'%',)))
+    keyword = request.args.get('q', '')[:100]
+    return jsonify(query('''SELECT s.skill_id,s.skill_name,s.category,COUNT(us.user_skill_id) AS offer_count
+        FROM Skill s LEFT JOIN (UserSkill us JOIN `User` u ON u.user_id=us.user_id AND u.status='ACTIVE')
+        ON us.skill_id=s.skill_id AND us.skill_type='OFFER' AND us.is_active=TRUE
+        WHERE s.is_active=TRUE AND s.skill_name LIKE %s GROUP BY s.skill_id ORDER BY s.skill_name''',
+        ('%' + keyword + '%',)))
 
 
 @app.get('/api/users/<int:uid>')
@@ -185,6 +182,100 @@ def own_profile():
                 tuple(changes.values()) + (uid,))
         get_db().commit()
     return jsonify(query('SELECT * FROM UserProfile WHERE user_id=%s', (uid,), one=True))
+
+
+@app.post('/api/listings')
+@login_required
+def create_listing():
+    data = body()
+    sid = integer(data.get('skill_id'), 'skill_id')
+    kind = data.get('skill_type')
+    level = data.get('proficiency', 'BEGINNER')
+    if kind not in ('OFFER', 'LEARN') or level not in ('BEGINNER', 'INTERMEDIATE', 'ADVANCED'):
+        abort(400, 'Invalid listing type or proficiency.')
+    if not query('SELECT skill_id FROM Skill WHERE skill_id=%s AND is_active=TRUE', (sid,), one=True):
+        abort(404, 'Active skill not found.')
+    # Reactivate a previous listing instead of creating a duplicate.
+    old = query('SELECT user_skill_id,is_active FROM UserSkill WHERE user_id=%s AND skill_id=%s AND skill_type=%s FOR UPDATE',
+                (g.user['user_id'], sid, kind), one=True)
+    description = text(data, 'description', 5000, False)
+    if old and old['is_active']:
+        abort(409, 'This listing already exists.')
+    if old:
+        lid = old['user_skill_id']
+        execute('UPDATE UserSkill SET is_active=TRUE,proficiency=%s,description=%s WHERE user_skill_id=%s', (level, description, lid))
+    else:
+        lid, _ = execute('INSERT INTO UserSkill (user_id,skill_id,skill_type,proficiency,description) VALUES (%s,%s,%s,%s,%s)',
+                         (g.user['user_id'], sid, kind, level, description))
+    get_db().commit()
+    return jsonify(user_skill_id=lid), 201
+
+
+@app.route('/api/listings/<int:lid>', methods=['PATCH', 'DELETE'])
+@login_required
+def edit_listing(lid):
+    listing = query('SELECT user_id FROM UserSkill WHERE user_skill_id=%s FOR UPDATE', (lid,), one=True)
+    if not listing:
+        abort(404, 'Listing not found.')
+    if listing['user_id'] != g.user['user_id']:
+        abort(403, 'Only the owner may edit this listing.')
+    if request.method == 'DELETE':
+        execute('UPDATE UserSkill SET is_active=FALSE WHERE user_skill_id=%s', (lid,))
+    else:
+        data = body()
+        level = data.get('proficiency')
+        if level not in ('BEGINNER', 'INTERMEDIATE', 'ADVANCED'):
+            abort(400, 'Invalid proficiency.')
+        execute('UPDATE UserSkill SET proficiency=%s,description=%s WHERE user_skill_id=%s',
+                (level, text(data, 'description', 5000, False), lid))
+    get_db().commit()
+    return jsonify(message='Listing updated.')
+
+
+@app.get('/api/search')
+def search_users():
+    keyword = '%' + request.args.get('q', '')[:100] + '%'
+    kind = request.args.get('type', 'OFFER')
+    category = request.args.get('category', '')[:80]
+    level = request.args.get('proficiency', '')
+    if kind not in ('OFFER', 'LEARN') or level not in ('', 'BEGINNER', 'INTERMEDIATE', 'ADVANCED'):
+        abort(400, 'Invalid search filter.')
+    try:
+        minimum = float(request.args.get('min_rating', '0'))
+    except ValueError:
+        abort(400, 'Invalid rating filter.')
+    if not 0 <= minimum <= 5:
+        abort(400, 'Rating filter must be between 0 and 5.')
+    configured = query("SELECT setting_value FROM SystemSetting WHERE setting_key='search_limit'", one=True)
+    limit, offset = page(int(configured['setting_value']))
+    from queries import SEARCH_USERS
+    rows = query(SEARCH_USERS,
+        (kind, keyword, keyword, keyword, keyword, category, category, level, level, minimum, limit, offset))
+    return jsonify(rows)
+
+
+@app.get('/api/popular')
+def popular():
+    return jsonify(users=query(POPULAR_USERS + ' LIMIT 10'),
+        skills=query('''SELECT s.skill_name,COUNT(*) AS offers FROM Skill s JOIN UserSkill us USING(skill_id)
+        JOIN `User` u ON u.user_id=us.user_id WHERE s.is_active=TRUE AND us.is_active=TRUE
+        AND us.skill_type='OFFER' AND u.status='ACTIVE' GROUP BY s.skill_id ORDER BY offers DESC,s.skill_id LIMIT 5'''))
+
+
+@app.get('/api/recommendations')
+@login_required
+def recommendations():
+    uid = g.user['user_id']
+    rows = query(RECOMMENDATIONS, (uid, uid, uid, uid))
+    fallback = not bool(rows)
+    if fallback:
+        sql = POPULAR_USERS.replace("WHERE u.status='ACTIVE'", "WHERE u.status='ACTIVE' AND u.user_id<>%s AND NOT EXISTS (SELECT 1 FROM ExchangeRequest ex WHERE ex.status IN ('PENDING','ACCEPTED') AND ((ex.requester_id=%s AND ex.recipient_id=u.user_id) OR (ex.recipient_id=%s AND ex.requester_id=u.user_id)))")
+        rows = query(sql + ' LIMIT 10', (uid, uid, uid))
+    for row in rows:
+        row['reason'] = (f"Offers {row['offered_matches']} of your wanted skills; wants {row['wanted_matches']} skills you offer."
+                         if not fallback else 'Popular active user shown because no skill matches were found.')
+    configured = query("SELECT setting_value FROM SystemSetting WHERE setting_key='recommendation_limit'", one=True)
+    return jsonify(users=rows[:min(10, int(configured['setting_value']))], fallback=fallback)
 
 
 @app.delete('/api/me')
@@ -281,6 +372,31 @@ def reports():
                            (uid, other, cid, text(data, 'reason', 120), text(data, 'details', 5000, False)))
     get_db().commit()
     return jsonify(report_id=report_id), 201
+
+
+@app.route('/api/admin/skills', methods=['POST'])
+@admin_required
+def create_skill():
+    data = body()
+    sid, _ = execute('INSERT INTO Skill(skill_name,category,description) VALUES(%s,%s,%s)',
+                     (text(data, 'skill_name', 100), text(data, 'category', 80), text(data, 'description', 5000, False)))
+    get_db().commit()
+    return jsonify(skill_id=sid), 201
+
+
+@app.route('/api/admin/skills/<int:sid>', methods=['PATCH', 'DELETE'])
+@admin_required
+def edit_skill(sid):
+    if not query('SELECT skill_id FROM Skill WHERE skill_id=%s FOR UPDATE', (sid,), one=True):
+        abort(404, 'Skill not found.')
+    if request.method == 'DELETE':
+        execute('UPDATE Skill SET is_active=FALSE WHERE skill_id=%s', (sid,))
+    else:
+        data = body()
+        execute('UPDATE Skill SET skill_name=%s,category=%s,description=%s WHERE skill_id=%s',
+                (text(data, 'skill_name', 100), text(data, 'category', 80), text(data, 'description', 5000, False), sid))
+    get_db().commit()
+    return jsonify(message='Catalog updated.')
 
 
 if __name__ == '__main__':

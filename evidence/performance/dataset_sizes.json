@@ -1,0 +1,98 @@
+[
+  {
+    "scale": "small",
+    "row_counts": {
+      "User": 50,
+      "UserProfile": 50,
+      "AuthToken": 35,
+      "Skill": 15,
+      "UserSkill": 160,
+      "SystemSetting": 6,
+      "Conversation": 110,
+      "Message": 1500,
+      "ExchangeRequest": 180,
+      "ExchangeConsent": 120,
+      "Review": 180,
+      "Report": 60
+    },
+    "generation_seconds": 0.46840133299701847,
+    "inputs": {
+      "user_id": 3,
+      "username": "demo1",
+      "keyword": "Python",
+      "conversation_id": 32
+    }
+  },
+  {
+    "scale": "medium",
+    "row_counts": {
+      "User": 1000,
+      "UserProfile": 1000,
+      "AuthToken": 2000,
+      "Skill": 100,
+      "UserSkill": 4000,
+      "SystemSetting": 6,
+      "Conversation": 1000,
+      "Message": 10000,
+      "ExchangeRequest": 800,
+      "ExchangeConsent": 500,
+      "Review": 800,
+      "Report": 100
+    },
+    "generation_seconds": 0.841590374999214,
+    "inputs": {
+      "user_id": 5,
+      "username": "demo1",
+      "keyword": "Python",
+      "conversation_id": 243
+    }
+  },
+  {
+    "scale": "large",
+    "row_counts": {
+      "User": 5000,
+      "UserProfile": 5000,
+      "AuthToken": 10000,
+      "Skill": 200,
+      "UserSkill": 20000,
+      "SystemSetting": 6,
+      "Conversation": 10000,
+      "Message": 100000,
+      "ExchangeRequest": 8000,
+      "ExchangeConsent": 5000,
+      "Review": 8000,
+      "Report": 500
+    },
+    "generation_seconds": 5.679934376996243,
+    "inputs": {
+      "user_id": 11,
+      "username": "demo1",
+      "keyword": "Python",
+      "conversation_id": 93
+    }
+  },
+  {
+    "scale": "xlarge",
+    "row_counts": {
+      "User": 10000,
+      "UserProfile": 10000,
+      "AuthToken": 20000,
+      "Skill": 200,
+      "UserSkill": 40000,
+      "SystemSetting": 6,
+      "Conversation": 50000,
+      "Message": 1000000,
+      "ExchangeRequest": 30000,
+      "ExchangeConsent": 20000,
+      "Review": 30000,
+      "Report": 2000
+    },
+    "generation_seconds": 40.275756518996786,
+    "inputs": {
+      "user_id": 21,
+      "username": "demo1",
+      "keyword": "Python",
+      "conversation_id": 2657
+    }
+  }
+]
