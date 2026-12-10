@@ -39,12 +39,14 @@ def conversations():
         rows = query(
             'SELECT c.conversation_id,c.user_low_id,c.user_high_id,c.created_at,'
             'CASE WHEN c.user_low_id=%s THEN c.user_high_id ELSE c.user_low_id END AS other_user_id,'
+            '(SELECT username FROM `User` u WHERE u.user_id=IF(c.user_low_id=%s,c.user_high_id,c.user_low_id)) AS other_username,'
+            '(SELECT m.message_text FROM Message m WHERE m.conversation_id=c.conversation_id ORDER BY m.sent_at DESC,m.message_id DESC LIMIT 1) AS last_message,'
             '(SELECT MAX(m.sent_at) FROM Message m WHERE m.conversation_id=c.conversation_id) AS last_message_at,'
             '(SELECT COUNT(*) FROM Message m WHERE m.conversation_id=c.conversation_id '
             'AND m.sender_id<>%s AND m.read_at IS NULL) AS unread_count '
             'FROM Conversation c WHERE c.user_low_id=%s OR c.user_high_id=%s '
             'ORDER BY COALESCE(last_message_at,c.created_at) DESC,c.conversation_id DESC '
-            'LIMIT 100', (uid, uid, uid, uid))
+            'LIMIT 100', (uid, uid, uid, uid, uid))
         return jsonify(rows)
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -90,11 +92,14 @@ def messages(cid):
         before_id = positive_id(before) if before is not None else None
         if before is not None and before_id is None:
             return error('before_id must be a positive integer.', 400)
+        term = request.args.get('q', '').strip()
+        if len(term) > 100:
+            return error('q must be at most 100 characters.', 400)
         rows = query(
             'SELECT message_id,conversation_id,sender_id,message_text,sent_at,read_at '
-            'FROM Message WHERE conversation_id=%s AND message_id<%s '
+            'FROM Message WHERE conversation_id=%s AND message_id<%s AND message_text LIKE %s '
             'ORDER BY message_id DESC LIMIT 50',
-            (cid, before_id or 2147483647))
+            (cid, before_id or 2147483647, '%' + term + '%'))
         ids = [row['message_id'] for row in rows
                if row['sender_id'] != uid and row['read_at'] is None]
         if ids:
@@ -123,6 +128,7 @@ def messages(cid):
     mid, _ = execute(
         'INSERT INTO Message(conversation_id,sender_id,message_text) VALUES(%s,%s,%s)',
         (cid, uid, message))
+    execute('UPDATE `User` SET last_active_at=NOW() WHERE user_id=%s', (uid,))
     get_db().commit()
     return jsonify(message_id=mid), 201
 
@@ -133,13 +139,19 @@ def search_messages():
     term = request.args.get('q', '').strip()
     if not term or len(term) > 100:
         return error('q must contain 1 to 100 characters.', 400)
+    conversation = request.args.get('conversation_id')
+    cid = positive_id(conversation) if conversation is not None else 0
+    if cid is None:
+        return error('conversation_id must be a positive integer.', 400)
     uid = g.user['user_id']
     rows = query(
-        'SELECT m.message_id,m.conversation_id,m.sender_id,m.message_text,m.sent_at '
+        'SELECT m.message_id,m.conversation_id,m.sender_id,m.message_text,m.sent_at,'
+        '(SELECT u.username FROM `User` u WHERE u.user_id=IF(c.user_low_id=%s,c.user_high_id,c.user_low_id)) AS other_username '
         'FROM Message m JOIN Conversation c ON c.conversation_id=m.conversation_id '
         'WHERE (c.user_low_id=%s OR c.user_high_id=%s) AND m.message_text LIKE %s '
+        'AND (%s=0 OR c.conversation_id=%s) '
         'ORDER BY m.sent_at DESC,m.message_id DESC LIMIT 50',
-        (uid, uid, '%' + term + '%'))
+        (uid, uid, uid, '%' + term + '%', cid, cid))
     return jsonify(rows)
 
 
