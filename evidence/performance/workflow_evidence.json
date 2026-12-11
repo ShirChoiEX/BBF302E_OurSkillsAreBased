@@ -1,0 +1,971 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/admin/stats",
+    "status": 403,
+    "response": {
+      "error": "Administrator access is required."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/health",
+    "status": 200,
+    "response": {
+      "database_name": "skills_exchange",
+      "user_count": 54
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/skills?q=Python",
+    "status": 200,
+    "response": [
+      {
+        "category": "Programming",
+        "offer_count": 8,
+        "skill_id": 3,
+        "skill_name": "Python"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/search?q=Python",
+    "status": 200,
+    "response": [
+      {
+        "average_rating": "4.6875",
+        "full_name": "Paoletta Baresi",
+        "matching_skills": 5,
+        "score": "3.04062500",
+        "user_id": 4,
+        "username": "demo2"
+      },
+      {
+        "average_rating": "4.5000",
+        "full_name": "Muhammet Mans\u0131z",
+        "matching_skills": 2,
+        "score": "2.22500000",
+        "user_id": 36,
+        "username": "mmansiz"
+      },
+      {
+        "average_rating": "2.6667",
+        "full_name": "Bilginur T\u00fcrk",
+        "matching_skills": 3,
+        "score": "1.83334500",
+        "user_id": 28,
+        "username": "bilginur_turk"
+      },
+      {
+        "average_rating": "3.6667",
+        "full_name": "Nicholas Gonzalez",
+        "matching_skills": 1,
+        "score": "1.68334500",
+        "user_id": 5,
+        "username": "demo3"
+      },
+      {
+        "average_rating": "3.3750",
+        "full_name": "Erse\u00e7 \u00d6calan",
+        "matching_skills": 1,
+        "score": "1.58125000",
+        "user_id": 15,
+        "username": "ersecocalan54"
+      },
+      {
+        "average_rating": "2.3333",
+        "full_name": "Witold Czerepak",
+        "matching_skills": 2,
+        "score": "1.46665500",
+        "user_id": 13,
+        "username": "witold_cze40"
+      },
+      {
+        "average_rating": "3.0000",
+        "full_name": "Zelha Ak\u00e7ay",
+        "matching_skills": 1,
+        "score": "1.45000000",
+        "user_id": 43,
+        "username": "zakcay19"
+      },
+      {
+        "average_rating": "3.0000",
+        "full_name": "Ay\u00e7i\u00e7\u0259k T\u0259hmasibli",
+        "matching_skills": 1,
+        "score": "1.45000000",
+        "user_id": 49,
+        "username": "aycick_thm88"
+      },
+      {
+        "average_rating": "1.5000",
+        "full_name": "Luna Chaparro",
+        "matching_skills": 1,
+        "score": "0.92500000",
+        "user_id": 31,
+        "username": "luna_cha48"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/search?q=%27%20OR%201%3D1%20--",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/search?min_rating=nan",
+    "status": 400,
+    "response": {
+      "error": "Rating filter must be between 0 and 5."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/users/61",
+    "status": 200,
+    "response": {
+      "average_rating": null,
+      "bio": "I offer Python practice.",
+      "full_name": "Temporary Integration User",
+      "listings": [],
+      "profile_image_url": null,
+      "review_count": 0,
+      "reviews": [],
+      "user_id": 61,
+      "username": "m3test_7a697659_0"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/listings",
+    "status": 201,
+    "response": {
+      "user_skill_id": 167
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/listings",
+    "status": 201,
+    "response": {
+      "user_skill_id": 168
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/listings",
+    "status": 409,
+    "response": {
+      "error": "This listing already exists."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/listings/167",
+    "status": 403,
+    "response": {
+      "error": "Only the owner may edit this listing."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/listings/167",
+    "status": 200,
+    "response": {
+      "message": "Listing updated."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/listings",
+    "status": 201,
+    "response": {
+      "user_skill_id": 169
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/conversations",
+    "status": 201,
+    "response": {
+      "conversation_id": 113
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/conversations",
+    "status": 200,
+    "response": {
+      "conversation_id": 113
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/conversations/113/messages",
+    "status": 403,
+    "response": {
+      "error": "Not a conversation participant."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/conversations/113/messages",
+    "status": 201,
+    "response": {
+      "message_id": 1503
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/messages/1503/read",
+    "status": 403,
+    "response": {
+      "error": "Only the recipient can mark this message read."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/messages/1503/read",
+    "status": 200,
+    "response": {
+      "message_id": 1503,
+      "read": true
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/conversations/113/messages?q=library",
+    "status": 200,
+    "response": [
+      {
+        "conversation_id": 113,
+        "message_id": 1503,
+        "message_text": "Shall we meet at the library?",
+        "read_at": "Thu, 10 Dec 2026 12:05:03 GMT",
+        "sender_id": 61,
+        "sent_at": "Thu, 10 Dec 2026 12:05:03 GMT"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/conversations",
+    "status": 200,
+    "response": [
+      {
+        "conversation_id": 113,
+        "created_at": "Thu, 10 Dec 2026 12:05:02 GMT",
+        "last_message": "Shall we meet at the library?",
+        "last_message_at": "Thu, 10 Dec 2026 12:05:03 GMT",
+        "other_user_id": 62,
+        "other_username": "m3test_7a697659_1",
+        "unread_count": 0,
+        "user_high_id": 62,
+        "user_low_id": 61
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/messages?q=library&conversation_id=113",
+    "status": 200,
+    "response": [
+      {
+        "conversation_id": 113,
+        "message_id": 1503,
+        "message_text": "Shall we meet at the library?",
+        "other_username": "m3test_7a697659_0",
+        "sender_id": 61,
+        "sent_at": "Thu, 10 Dec 2026 12:05:03 GMT"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/conversations/113/messages?q=not_in_this_chat",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/messages?q=library",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/messages?q=library&conversation_id=bad",
+    "status": 400,
+    "response": {
+      "error": "conversation_id must be a positive integer."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/conversations/113/messages",
+    "status": 400,
+    "response": {
+      "error": "Message must contain 1 to 2000 characters."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/exchanges",
+    "status": 400,
+    "response": {
+      "error": "Each user must select their own active OFFER listing."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/exchanges",
+    "status": 201,
+    "response": {
+      "request_id": 183,
+      "status": "PENDING"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/exchanges/183/reviews",
+    "status": 409,
+    "response": {
+      "error": "Only completed exchanges can be reviewed."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/exchanges/183/status",
+    "status": 403,
+    "response": {
+      "error": "Only the recipient may respond."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/exchanges/183/status",
+    "status": 200,
+    "response": {
+      "request_id": 183,
+      "status": "ACCEPTED"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/exchanges/183/status",
+    "status": 200,
+    "response": {
+      "request_id": 183,
+      "status": "COMPLETED"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/exchanges/183/status",
+    "status": 409,
+    "response": {
+      "error": "Invalid status transition."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/exchanges/183/reviews",
+    "status": 400,
+    "response": {
+      "error": "Rating must be 1\u20135."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/exchanges/183/reviews",
+    "status": 201,
+    "response": {
+      "review_id": 185
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/exchanges/183/reviews",
+    "status": 409,
+    "response": {
+      "error": "Operation conflicts with database constraints."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/reviews/185",
+    "status": 403,
+    "response": {
+      "error": "Only the reviewer may edit this review."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/reviews/185",
+    "status": 200,
+    "response": {
+      "message": "Review updated."
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/reviews/185",
+    "status": 200,
+    "response": {
+      "message": "Review updated."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/exchanges?status=COMPLETED",
+    "status": 200,
+    "response": [
+      {
+        "completed_at": "Thu, 10 Dec 2026 12:05:03 GMT",
+        "conversation_id": 113,
+        "created_at": "Thu, 10 Dec 2026 12:05:03 GMT",
+        "note": "Two one-hour sessions.",
+        "recipient_id": 62,
+        "recipient_skill_id": 168,
+        "request_id": 183,
+        "requester_id": 61,
+        "requester_skill_id": 167,
+        "responded_at": "Thu, 10 Dec 2026 12:05:03 GMT",
+        "status": "COMPLETED"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/popular",
+    "status": 200,
+    "response": {
+      "skills": [
+        {
+          "offers": 11,
+          "skill_name": "JavaScript"
+        },
+        {
+          "offers": 10,
+          "skill_name": "Machine Learning"
+        },
+        {
+          "offers": 10,
+          "skill_name": "Photography"
+        },
+        {
+          "offers": 9,
+          "skill_name": "Python"
+        },
+        {
+          "offers": 8,
+          "skill_name": "Guitar"
+        }
+      ],
+      "users": [
+        {
+          "average_rating": "4.7273",
+          "completed_count": 14,
+          "full_name": "M\u0259sm\u0259 Sad\u0131xov",
+          "review_count": 11,
+          "score": "0.730911000000",
+          "user_id": 3,
+          "username": "demo1"
+        },
+        {
+          "average_rating": "4.6875",
+          "completed_count": 20,
+          "full_name": "Paoletta Baresi",
+          "review_count": 16,
+          "score": "0.728125000000",
+          "user_id": 4,
+          "username": "demo2"
+        },
+        {
+          "average_rating": "4.3846",
+          "completed_count": 16,
+          "full_name": "S\u0131yl\u0131han Akar",
+          "review_count": 13,
+          "score": "0.706922000000",
+          "user_id": 46,
+          "username": "siylihanakar74"
+        },
+        {
+          "average_rating": "3.8000",
+          "completed_count": 20,
+          "full_name": "Iwo Masny",
+          "review_count": 15,
+          "score": "0.666000000000",
+          "user_id": 50,
+          "username": "iwo.masny22"
+        },
+        {
+          "average_rating": "3.7778",
+          "completed_count": 22,
+          "full_name": "Michael Lin",
+          "review_count": 18,
+          "score": "0.664446000000",
+          "user_id": 30,
+          "username": "michael_lin"
+        },
+        {
+          "average_rating": "3.7500",
+          "completed_count": 11,
+          "full_name": "Q\u0259dir \u018flixanl\u0131",
+          "review_count": 8,
+          "score": "0.662500000000",
+          "user_id": 8,
+          "username": "qdirlixanli"
+        },
+        {
+          "average_rating": "3.6667",
+          "completed_count": 11,
+          "full_name": "Nicholas Gonzalez",
+          "review_count": 9,
+          "score": "0.656669000000",
+          "user_id": 5,
+          "username": "demo3"
+        },
+        {
+          "average_rating": "3.3750",
+          "completed_count": 10,
+          "full_name": "Erse\u00e7 \u00d6calan",
+          "review_count": 8,
+          "score": "0.636250000000",
+          "user_id": 15,
+          "username": "ersecocalan54"
+        },
+        {
+          "average_rating": "2.7059",
+          "completed_count": 18,
+          "full_name": "Robert Miranda",
+          "review_count": 17,
+          "score": "0.589413000000",
+          "user_id": 10,
+          "username": "robert.miranda6"
+        },
+        {
+          "average_rating": "4.3333",
+          "completed_count": 4,
+          "full_name": "\u00d6zay Demirel",
+          "review_count": 3,
+          "score": "0.553331000000",
+          "user_id": 19,
+          "username": "ozay_dem50"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/recommendations",
+    "status": 200,
+    "response": {
+      "fallback": false,
+      "users": [
+        {
+          "average_rating": "4.5000",
+          "offered_matches": 1,
+          "reason": "Offers 1 of your wanted skills; wants 1 skills you offer.",
+          "user_id": 26,
+          "username": "irene.moss58",
+          "wanted_matches": 1
+        },
+        {
+          "average_rating": "3.8000",
+          "offered_matches": 1,
+          "reason": "Offers 1 of your wanted skills; wants 1 skills you offer.",
+          "user_id": 50,
+          "username": "iwo.masny22",
+          "wanted_matches": 1
+        },
+        {
+          "average_rating": "5.0000",
+          "offered_matches": 1,
+          "reason": "Offers 1 of your wanted skills; wants 0 skills you offer.",
+          "user_id": 45,
+          "username": "timothym18",
+          "wanted_matches": 0
+        },
+        {
+          "average_rating": "4.6875",
+          "offered_matches": 0,
+          "reason": "Offers 0 of your wanted skills; wants 1 skills you offer.",
+          "user_id": 4,
+          "username": "demo2",
+          "wanted_matches": 1
+        },
+        {
+          "average_rating": "3.7778",
+          "offered_matches": 0,
+          "reason": "Offers 0 of your wanted skills; wants 1 skills you offer.",
+          "user_id": 30,
+          "username": "michael_lin",
+          "wanted_matches": 1
+        },
+        {
+          "average_rating": "3.6667",
+          "offered_matches": 1,
+          "reason": "Offers 1 of your wanted skills; wants 0 skills you offer.",
+          "user_id": 5,
+          "username": "demo3",
+          "wanted_matches": 0
+        },
+        {
+          "average_rating": "3.5000",
+          "offered_matches": 1,
+          "reason": "Offers 1 of your wanted skills; wants 0 skills you offer.",
+          "user_id": 25,
+          "username": "ilses",
+          "wanted_matches": 0
+        },
+        {
+          "average_rating": "3.3750",
+          "offered_matches": 1,
+          "reason": "Offers 1 of your wanted skills; wants 0 skills you offer.",
+          "user_id": 15,
+          "username": "ersecocalan54",
+          "wanted_matches": 0
+        },
+        {
+          "average_rating": "2.6667",
+          "offered_matches": 1,
+          "reason": "Offers 1 of your wanted skills; wants 0 skills you offer.",
+          "user_id": 28,
+          "username": "bilginur_turk",
+          "wanted_matches": 0
+        },
+        {
+          "average_rating": "0.0000",
+          "offered_matches": 0,
+          "reason": "Offers 0 of your wanted skills; wants 1 skills you offer.",
+          "user_id": 22,
+          "username": "chloe_elb",
+          "wanted_matches": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/me/ranking",
+    "status": 200,
+    "response": {
+      "average_rating": "0.0000",
+      "completed_count": 1,
+      "full_name": "Temporary Integration User",
+      "rank": 34,
+      "review_count": 0,
+      "score": "0.175000000000",
+      "user_id": 61,
+      "username": "m3test_7a697659_0"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/reports",
+    "status": 201,
+    "response": {
+      "report_id": 63
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/reports",
+    "status": 200,
+    "response": [
+      {
+        "conversation_id": 113,
+        "created_at": "Thu, 10 Dec 2026 12:05:03 GMT",
+        "details": "",
+        "handled_by_id": null,
+        "reason": "Missed session",
+        "report_id": 63,
+        "reported_user_id": 62,
+        "reporter_id": 61,
+        "status": "OPEN"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/reports?status=OPEN",
+    "status": 200,
+    "response": "Response validated; shortened in evidence file."
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/reports/63/messages",
+    "status": 403,
+    "response": {
+      "error": "Administrator access is required."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/reports/63/messages",
+    "status": 200,
+    "response": [
+      {
+        "conversation_id": 113,
+        "message_id": 1503,
+        "message_text": "Shall we meet at the library?",
+        "read_at": "Thu, 10 Dec 2026 12:05:03 GMT",
+        "sender_id": 61,
+        "sent_at": "Thu, 10 Dec 2026 12:05:03 GMT"
+      }
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/reports/63",
+    "status": 400,
+    "response": {
+      "error": "A ban/unban action requires boolean ban and RESOLVED status."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/reports/63",
+    "status": 200,
+    "response": {
+      "message": "Report and account action committed together."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/conversations/113/messages",
+    "status": 409,
+    "response": {
+      "error": "Recipient must be active."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/reports/63/messages",
+    "status": 404,
+    "response": {
+      "error": "No conversation under investigation for this report."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/reports/63",
+    "status": 200,
+    "response": {
+      "message": "Report and account action committed together."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/settings",
+    "status": 200,
+    "response": [
+      {
+        "description": "Weight of recent activity in search and popularity scores",
+        "setting_key": "activity_weight",
+        "setting_value": "0.1500",
+        "updated_at": "Mon, 19 Oct 2026 03:20:34 GMT",
+        "updated_by_id": 2
+      },
+      {
+        "description": "Weight of completed exchanges in the popularity score",
+        "setting_key": "exchange_weight",
+        "setting_value": "0.2500",
+        "updated_at": "Thu, 08 Oct 2026 08:35:14 GMT",
+        "updated_by_id": 2
+      },
+      {
+        "description": "Weight of average rating in search and popularity scores",
+        "setting_key": "rating_weight",
+        "setting_value": "0.3500",
+        "updated_at": "Fri, 13 Nov 2026 17:11:26 GMT",
+        "updated_by_id": 1
+      },
+      {
+        "description": "Number of recommended users shown",
+        "setting_key": "recommendation_limit",
+        "setting_value": "10.0000",
+        "updated_at": "Sat, 05 Dec 2026 06:01:28 GMT",
+        "updated_by_id": 2
+      },
+      {
+        "description": "Number of search results per page",
+        "setting_key": "search_limit",
+        "setting_value": "20.0000",
+        "updated_at": "Thu, 05 Nov 2026 22:03:18 GMT",
+        "updated_by_id": 1
+      },
+      {
+        "description": "Weight of mutual skill match in recommendations",
+        "setting_key": "skill_match_weight",
+        "setting_value": "0.2500",
+        "updated_at": "Mon, 09 Nov 2026 14:45:09 GMT",
+        "updated_by_id": 1
+      }
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/settings",
+    "status": 400,
+    "response": {
+      "error": "Setting name or value is outside its allowed range."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/settings",
+    "status": 200,
+    "response": [
+      {
+        "description": "Weight of recent activity in search and popularity scores",
+        "setting_key": "activity_weight",
+        "setting_value": "0.1500",
+        "updated_at": "Mon, 19 Oct 2026 03:20:34 GMT",
+        "updated_by_id": 2
+      },
+      {
+        "description": "Weight of completed exchanges in the popularity score",
+        "setting_key": "exchange_weight",
+        "setting_value": "0.2500",
+        "updated_at": "Thu, 08 Oct 2026 08:35:14 GMT",
+        "updated_by_id": 2
+      },
+      {
+        "description": "Weight of average rating in search and popularity scores",
+        "setting_key": "rating_weight",
+        "setting_value": "0.3500",
+        "updated_at": "Thu, 10 Dec 2026 12:05:03 GMT",
+        "updated_by_id": 64
+      },
+      {
+        "description": "Number of recommended users shown",
+        "setting_key": "recommendation_limit",
+        "setting_value": "10.0000",
+        "updated_at": "Sat, 05 Dec 2026 06:01:28 GMT",
+        "updated_by_id": 2
+      },
+      {
+        "description": "Number of search results per page",
+        "setting_key": "search_limit",
+        "setting_value": "20.0000",
+        "updated_at": "Thu, 05 Nov 2026 22:03:18 GMT",
+        "updated_by_id": 1
+      },
+      {
+        "description": "Weight of mutual skill match in recommendations",
+        "setting_key": "skill_match_weight",
+        "setting_value": "0.2500",
+        "updated_at": "Mon, 09 Nov 2026 14:45:09 GMT",
+        "updated_by_id": 1
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/skills",
+    "status": 201,
+    "response": {
+      "skill_id": 18
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/skills/18",
+    "status": 200,
+    "response": {
+      "message": "Catalog updated."
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/admin/skills/18",
+    "status": 200,
+    "response": {
+      "message": "Catalog updated."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/stats",
+    "status": 200,
+    "response": {
+      "requests": [
+        {
+          "count": 15,
+          "status": "PENDING"
+        },
+        {
+          "count": 15,
+          "status": "REJECTED"
+        },
+        {
+          "count": 112,
+          "status": "COMPLETED"
+        },
+        {
+          "count": 23,
+          "status": "ACCEPTED"
+        },
+        {
+          "count": 16,
+          "status": "CANCELED"
+        }
+      ],
+      "totals": {
+        "active_30_days": 46,
+        "active_7_days": 31,
+        "messages": 1501,
+        "open_reports": 12
+      },
+      "users": [
+        {
+          "count": 3,
+          "status": "PENDING"
+        },
+        {
+          "count": 47,
+          "status": "ACTIVE"
+        },
+        {
+          "count": 2,
+          "status": "BANNED"
+        },
+        {
+          "count": 2,
+          "status": "DELETED"
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/register",
+    "status": 201,
+    "response": {
+      "message": "Account created. Email verification delivery remains pending implementation.",
+      "status": "PENDING",
+      "user_id": 65
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/me",
+    "status": 403,
+    "response": {
+      "error": "Password confirmation failed."
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/me",
+    "status": 200,
+    "response": {
+      "message": "Account closed and private profile cleared."
+    }
+  }
+]
