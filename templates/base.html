@@ -1,0 +1,35 @@
+{% from 'macros.html' import avatar %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Skill Exchange{% endblock %} | Skill Exchange</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="{{ url_for('index') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3"/><path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4"/><path d="M5 21h14"/></svg>
+      <span>Skill Exchange</span>
+    </a>
+    <nav class="mainnav" aria-label="Main">
+      <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}">Home</a>
+      <a href="{{ url_for('index') }}#browse">Browse</a>
+    </nav>
+  </div>
+</header>
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}<div class="flashes">{% for kind, text in messages %}<p class="flash flash-{{ kind }}" role="status">{{ text }}</p>{% endfor %}</div>{% endif %}
+{% endwith %}
+{% block hero %}{% endblock %}
+<main class="page {% block page_class %}{% endblock %}">
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">
+  <p>Skill Exchange Platform, built for BBF 302E by Our Skills Are Based</p>
+  <a href="{{ url_for('console') }}">API console</a>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -5,6 +5,8 @@
 !requirements.txt
 !templates/
 !templates/**
+!static/
+!static/**
 !scripts/
 !scripts/*.py
 !tests/

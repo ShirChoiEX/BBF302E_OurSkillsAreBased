@@ -79,17 +79,28 @@ def exchange_for_member(rid):
     return row
 
 
+def wants_json():
+    return request.path.startswith('/api/') or request.path == '/health'
+
+
 @app.errorhandler(HTTPException)
 def http_error(error):
-    return jsonify(error=error.description), error.code
+    if wants_json():
+        return jsonify(error=error.description), error.code
+    return render_template('message.html', title=error.name, text=error.description,
+                           link='/', link_text='Go to the home page'), error.code
 
 
 @app.errorhandler(Error)
 def database_error(error):
     app.logger.error('MySQL error number %s', error.errno)
-    if error.errno in (1062, 1451, 1452, 3819):
-        return jsonify(error='Operation conflicts with database constraints.'), 409
-    return jsonify(error='Database operation failed.'), 503
+    conflict = error.errno in (1062, 1451, 1452, 3819)
+    status = 409 if conflict else 503
+    message = 'Operation conflicts with database constraints.' if conflict else 'Database operation failed.'
+    if wants_json():
+        return jsonify(error=message), status
+    return render_template('message.html', title='That did not work', text=message + ' Nothing was saved.',
+                           link='/', link_text='Go to the home page'), status
 
 
 @app.get('/health')
@@ -97,13 +108,48 @@ def health():
     return jsonify(query('SELECT DATABASE() AS database_name, COUNT(*) AS user_count FROM `User`', one=True))
 
 
+BROWSE_SORTS = {'newest': 'newest DESC', 'rating': 'rating IS NULL, rating DESC, newest DESC'}
+BROWSE_PEOPLE = '''
+    SELECT u.user_id, u.full_name, p.bio, p.profile_image_url,
+           GROUP_CONCAT(s.skill_name ORDER BY s.skill_name SEPARATOR '|') AS offers,
+           (SELECT GROUP_CONCAT(s2.skill_name ORDER BY s2.skill_name SEPARATOR ', ')
+              FROM UserSkill l JOIN Skill s2 ON s2.skill_id = l.skill_id
+             WHERE l.user_id = u.user_id AND l.skill_type = 'LEARN' AND l.is_active = TRUE AND s2.is_active = TRUE) AS wants,
+           (SELECT ROUND(AVG(r.rating), 1) FROM Review r WHERE r.reviewed_user_id = u.user_id) AS rating,
+           MAX(us.created_at) AS newest
+    FROM `User` u
+    JOIN UserProfile p ON p.user_id = u.user_id
+    JOIN UserSkill us ON us.user_id = u.user_id AND us.skill_type = 'OFFER' AND us.is_active = TRUE
+    JOIN Skill s ON s.skill_id = us.skill_id AND s.is_active = TRUE
+    WHERE u.status = 'ACTIVE'
+      AND (%s = 0 OR u.user_id IN (SELECT user_id FROM UserSkill WHERE skill_id = %s AND skill_type = 'OFFER' AND is_active = TRUE))
+    GROUP BY u.user_id, p.user_id
+    HAVING %s = '' OR offers LIKE %s OR u.full_name LIKE %s OR p.bio LIKE %s'''
+
+
 @app.get('/')
 def index():
     rows = query('''SELECT s.skill_id,s.skill_name,s.category,COUNT(us.user_skill_id) AS offer_count
         FROM Skill s LEFT JOIN (UserSkill us JOIN `User` u ON u.user_id=us.user_id AND u.status='ACTIVE')
         ON us.skill_id=s.skill_id AND us.skill_type='OFFER' AND us.is_active=TRUE
-        WHERE s.is_active=TRUE GROUP BY s.skill_id ORDER BY s.skill_name''')
-    return render_template('index.html', skills=rows)
+        WHERE s.is_active=TRUE GROUP BY s.skill_id ORDER BY s.category,s.skill_name''')
+    q = request.args.get('q', '').strip()[:100]
+    skill = request.args.get('skill', '')
+    skill = int(skill) if skill.isdigit() and len(skill) < 10 else 0
+    sort = request.args.get('sort', 'newest')
+    sort = sort if sort in BROWSE_SORTS else 'newest'
+    number = request.args.get('page', '1')
+    number = int(number) if number.isdigit() and 0 < int(number) < 1000 else 1
+    like = '%' + q + '%'
+    people = query(BROWSE_PEOPLE + ' ORDER BY ' + BROWSE_SORTS[sort] + ' LIMIT 10 OFFSET %s',
+                   (skill, skill, q, like, like, like, (number - 1) * 9))
+    return render_template('index.html', skills=rows, people=people[:9], more=len(people) > 9,
+                           page=number, q=q, skill=skill, sort=sort)
+
+
+@app.get('/console')
+def console():
+    return render_template('console.html')
 
 
 @app.post('/api/register')

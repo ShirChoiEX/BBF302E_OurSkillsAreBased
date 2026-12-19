@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+<section class="panel note">
+  <h1>{{ title }}</h1>
+  <p>{{ text }}</p>
+  {% if link %}<a class="btn" href="{{ link }}">{{ link_text }}</a>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+Images, icons and fonts used by the web pages
+
+sharing-knowledge.svg
+  "Sharing knowledge" illustration from unDraw by Katerina Limpitsouni (https://undraw.co).
+  Free to use without attribution under the unDraw license (https://undraw.co/license).
+  Taken from the undraw-svg npm package; the accent colour was set to the site caramel (#A87B52).
+
+Member avatars without a profile picture
+  "Notionists" avatar style by Zoish, CC0 1.0, loaded from the DiceBear API
+  (https://www.dicebear.com/styles/notionists). Shown only when a member has no working picture link.
+
+Logo and search icons
+  Lucide icons "sprout", "search" and "chevron-down" (https://lucide.dev), ISC license.
+
+Fonts (static/fonts)
+  Source Serif 4 and Figtree, SIL Open Font License 1.1 (license files next to the fonts).

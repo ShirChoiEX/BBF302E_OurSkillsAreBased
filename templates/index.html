@@ -1,34 +1,79 @@
-<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Our Skills Are Based</title>
-<style>body{font:16px system-ui;max-width:1000px;margin:32px auto;padding:0 20px;color:#172b3a}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}input,select,textarea,button{font:inherit;padding:8px;margin:4px 0}textarea,pre{width:100%;box-sizing:border-box}pre{background:#f1f4f6;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}button{cursor:pointer}small{display:block;color:#465b6b}</style></head>
-<body><h1>Our Skills Are Based</h1><p>Skill exchange platform · Milestone 3</p>
-<p><a href="/health">Database check</a> · <a href="/api/popular">Popular users</a> · <a href="/api/skills">Skill catalog JSON</a></p>
-<h2>Skill catalog</h2><table><tr><th>Skill</th><th>Category</th><th>Active offers</th></tr>
-{% for s in skills %}<tr><td>{{s.skill_name}}</td><td>{{s.category}}</td><td>{{s.offer_count}}</td></tr>{% endfor %}</table>
-<h2>Search members</h2><input id="keyword" placeholder="Skill, category, username or bio"><button id="search">Search</button>
-<h2>Sign in for the demo</h2><small>Seeded account: demo1; demo password: SkillsDemo2026!</small>
-<input id="identifier" value="demo1" aria-label="Username"><input id="password" type="password" aria-label="Password" placeholder="Password"><button id="login">Sign in</button><button id="logout">Sign out</button><p id="login-status">Not signed in.</p>
-<h2>Try an API operation</h2><small>Use JSON requests to demonstrate profile, listing, message and exchange operations. The token stays in memory until you sign out or reload.</small>
-<select id="method" aria-label="HTTP method"><option>GET</option><option>POST</option><option>PATCH</option><option>PUT</option><option>DELETE</option></select>
-<input id="path" value="/api/me/profile" size="42" aria-label="API path"><br>
-<textarea id="payload" rows="4" aria-label="JSON request body">{}</textarea><button id="send">Run request</button>
-<h2>Response</h2><pre id="output">Choose an operation above.</pre>
-<script>
-let token = '';
-const el = id => document.getElementById(id);
-async function call(path, method='GET', data=null){
- if(!path.startsWith('/api/') || path.startsWith('//')) throw Error('Use an /api/ path.');
- const headers = {'Content-Type':'application/json'};
- if(token) headers.Authorization='Bearer '+token;
- const response=await fetch(path,{method,headers,body:data===null?undefined:JSON.stringify(data)});
- const result=await response.json();
- el('output').textContent=method+' '+path+' → HTTP '+response.status+'\n'+JSON.stringify(result,null,2);
- return {status:response.status,data:result};
-}
-el('login').onclick=async()=>{try{const r=await call('/api/login','POST',{identifier:el('identifier').value,password:el('password').value});if(r.status===200){token=r.data.token;el('login-status').textContent='Signed in as '+el('identifier').value+' ('+r.data.role+').';el('output').textContent='Login successful. Token held in this page only.';}}catch(e){el('output').textContent=e.message;}};
-el('logout').onclick=()=>{token='';el('password').value='';el('login-status').textContent='Signed out locally. Existing tokens expire after one hour.';};
-el('search').onclick=()=>call('/api/search?q='+encodeURIComponent(el('keyword').value)).catch(e=>el('output').textContent=e.message);
-el('send').onclick=()=>{try{call(el('path').value,el('method').value,el('method').value==='GET'?null:JSON.parse(el('payload').value)).catch(e=>el('output').textContent=e.message);}catch(e){el('output').textContent='Invalid JSON: '+e.message;}};
-</script></body></html>
+{% extends 'base.html' %}
+{% from 'macros.html' import avatar %}
+{% block title %}Swap skills, grow together{% endblock %}
+{% block hero %}
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <h1>Swap Skills,<br>Grow Together</h1>
+      <p>A community where you can teach what you know and learn what you're curious about.</p>
+      <div class="hero-actions">
+        <a class="btn btn-large" href="#browse">Find a Skill</a>
+        <a class="btn btn-large btn-outline" href="{{ url_for('console') }}">Try the API</a>
+      </div>
+    </div>
+    <img class="hero-art" src="{{ url_for('static', filename='img/sharing-knowledge.svg') }}" alt="Two people looking at notes together" width="560" height="420">
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section id="browse" class="browse">
+  <h2 class="browse-title">Browse Skills</h2>
+  <form class="browse-form" method="get" action="{{ url_for('index') }}#browse">
+    <label class="search-field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+      <input name="q" value="{{ q }}" maxlength="100" placeholder="Search for a skill (e.g. &ldquo;guitar&rdquo;, &ldquo;Excel&rdquo;)" aria-label="Search">
+    </label>
+    <select name="skill" aria-label="Skill" onchange="this.form.submit()">
+      <option value="">All Skills</option>
+      {% for group in skills|groupby('category') %}
+      <optgroup label="{{ group.grouper }}">
+        {% for s in group.list %}<option value="{{ s.skill_id }}" {{ 'selected' if skill == s.skill_id }}>{{ s.skill_name }}</option>{% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+    <select name="sort" aria-label="Sort by" onchange="this.form.submit()">
+      <option value="newest" {{ 'selected' if sort == 'newest' }}>Newest</option>
+      <option value="rating" {{ 'selected' if sort == 'rating' }}>Top rated</option>
+    </select>
+    <button class="sr-only" type="submit">Search</button>
+  </form>
+
+  {% if people %}
+  <div class="cards">
+    {% for c in people %}
+    {% set parts = c.full_name.split() %}
+    {% set offers = c.offers.split('|') %}
+    <div class="person-card">
+      <div class="person-head">
+        {{ avatar(c.full_name, c.profile_image_url, c.user_id, 'xl') }}
+        <div>
+          <h3>{{ parts[0] }}{% if parts|length > 1 %} {{ parts[-1][:1] }}.{% endif %}</h3>
+          <p>{% if c.wants %}Wants to learn: {{ c.wants }}{% else %}Open to any exchange{% endif %}</p>
+        </div>
+        {% if c.rating %}<span class="person-rating" aria-label="Rated {{ c.rating }} out of 5">★ {{ c.rating }}</span>{% endif %}
+      </div>
+      <div class="tags">
+        <span class="tag tag-offer">Offers: {{ offers[0] }}</span>
+        {% for name in offers[1:] %}<span class="tag tag-offer">{{ name }}</span>{% endfor %}
+      </div>
+      {% if c.bio %}<p class="person-bio">{{ c.bio }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% if page > 1 or more %}
+  <nav class="pager" aria-label="More members">
+    {% if page > 1 %}<a class="btn btn-ghost btn-small" href="{{ url_for('index', q=q, skill=skill or None, sort=sort, page=page - 1) }}#browse">Previous</a>{% else %}<span></span>{% endif %}
+    <span class="muted">Page {{ page }}</span>
+    {% if more %}<a class="btn btn-ghost btn-small" href="{{ url_for('index', q=q, skill=skill or None, sort=sort, page=page + 1) }}#browse">Next</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="panel empty">
+    <h2>No one offers that yet</h2>
+    <p>Try another skill, or <a href="{{ url_for('index') }}#browse">clear the search</a>.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

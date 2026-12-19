@@ -1,0 +1,15 @@
+{% macro avatar(name, url, seed, size='md') -%}
+{%- set drawn = 'https://api.dicebear.com/9.x/notionists/svg?seed=member' ~ seed ~ '&backgroundColor=f3eadd,f7e4d8,efe7da' -%}
+<span class="avatar avatar-{{ size }}" aria-hidden="true"><span>{{ (name or '?')[:1] }}</span><img src="{{ url or drawn }}" alt="" loading="lazy" data-fallback="{{ drawn if url }}" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback=''}else{this.remove()}"></span>
+{%- endmacro %}
+
+{% macro stars(n) -%}
+<span class="stars" role="img" aria-label="{{ n }} out of 5 stars">{% for i in range(1, 6) %}<span class="{{ 'on' if i <= n }}">★</span>{% endfor %}</span>
+{%- endmacro %}
+
+{% macro star_input(key, checked=0) -%}
+<fieldset class="star-input">
+  <legend>Your rating</legend>
+  {% for i in [5, 4, 3, 2, 1] %}<input type="radio" id="star-{{ key }}-{{ i }}" name="rating" value="{{ i }}" {{ 'checked' if checked == i }} required><label for="star-{{ key }}-{{ i }}" title="{{ i }} star{{ 's' if i > 1 }}">★</label>{% endfor %}
+</fieldset>
+{%- endmacro %}
