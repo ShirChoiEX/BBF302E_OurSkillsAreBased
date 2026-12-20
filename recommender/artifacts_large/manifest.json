@@ -1,0 +1,26 @@
+{
+  "selected_model": "hgbdt",
+  "feature_names": [
+    "offered_matches",
+    "wanted_matches",
+    "is_mutual_match",
+    "total_skill_matches",
+    "learn_coverage",
+    "offer_coverage",
+    "category_complementarity",
+    "proficiency_fit",
+    "skill_profile_cosine",
+    "cf_user_dot",
+    "skill_cooccurrence_score",
+    "bayesian_rating",
+    "raw_avg_rating",
+    "log_review_count",
+    "log_completed_exchanges",
+    "completion_rate",
+    "activity_decay",
+    "active_30d",
+    "report_penalty"
+  ],
+  "admin_blend_beta": 0.35,
+  "created_at_utc": "2026-12-19T10:11:58.654766+00:00"
+}

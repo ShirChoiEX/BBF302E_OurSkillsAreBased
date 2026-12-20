@@ -1,0 +1,131 @@
+{
+  "created_at_utc": "2026-12-19T10:11:28.446718+00:00",
+  "dataset_summary": {
+    "users": 1000,
+    "active_users": 915,
+    "skills": 100,
+    "user_skills": 4000,
+    "conversations": 1000,
+    "exchanges": 800,
+    "reviews": 800,
+    "reports": 100,
+    "reference_time": "2026-12-06T00:00:00"
+  },
+  "temporal_cutoffs": {
+    "t_hist_end": "2026-08-02T02:15:59.350000",
+    "t_train_end": "2026-10-25T08:21:52.500000",
+    "t_val_end": "2026-11-16T01:49:30.950000",
+    "t_max": "2026-12-05T10:26:31"
+  },
+  "training_samples": {
+    "total_pairs": 1860,
+    "positives": 310,
+    "negatives": 1550
+  },
+  "config": {
+    "seed": 302,
+    "train_quantile": 0.7,
+    "val_quantile": 0.85,
+    "negatives_per_positive": 5,
+    "hard_negative_ratio": 0.5,
+    "cf_components": 24,
+    "bayesian_prior_m": 3.0,
+    "activity_half_life_days": 30.0,
+    "admin_blend_beta": 0.35,
+    "candidate_pool_size": 100,
+    "eval_k": 10,
+    "max_eval_users": 250,
+    "model_candidates": [
+      "heuristic",
+      "logreg",
+      "hgbdt"
+    ],
+    "feature_names": [
+      "offered_matches",
+      "wanted_matches",
+      "is_mutual_match",
+      "total_skill_matches",
+      "learn_coverage",
+      "offer_coverage",
+      "category_complementarity",
+      "proficiency_fit",
+      "skill_profile_cosine",
+      "cf_user_dot",
+      "skill_cooccurrence_score",
+      "bayesian_rating",
+      "raw_avg_rating",
+      "log_review_count",
+      "log_completed_exchanges",
+      "completion_rate",
+      "activity_decay",
+      "active_30d",
+      "report_penalty"
+    ]
+  },
+  "selected_model": "hgbdt",
+  "validation_metrics": {
+    "heuristic": {
+      "ndcg@10": 0.0903,
+      "recall@10": 0.1462,
+      "map@10": 0.0753,
+      "mrr": 0.0836,
+      "hit_rate@10": 0.1711,
+      "coverage@10": 0.4773,
+      "evaluated_users": 152
+    },
+    "logreg": {
+      "ndcg@10": 0.1036,
+      "recall@10": 0.1612,
+      "map@10": 0.0852,
+      "mrr": 0.099,
+      "hit_rate@10": 0.1974,
+      "coverage@10": 0.1675,
+      "evaluated_users": 152
+    },
+    "hgbdt": {
+      "ndcg@10": 0.1043,
+      "recall@10": 0.189,
+      "map@10": 0.0793,
+      "mrr": 0.0928,
+      "hit_rate@10": 0.2237,
+      "coverage@10": 0.1801,
+      "evaluated_users": 152
+    }
+  },
+  "test_metrics": {
+    "heuristic": {
+      "ndcg@10": 0.0548,
+      "recall@10": 0.0837,
+      "map@10": 0.0398,
+      "mrr": 0.0472,
+      "hit_rate@10": 0.1092,
+      "coverage@10": 0.4105,
+      "evaluated_users": 119
+    },
+    "logreg": {
+      "ndcg@10": 0.107,
+      "recall@10": 0.1758,
+      "map@10": 0.0791,
+      "mrr": 0.0927,
+      "hit_rate@10": 0.2017,
+      "coverage@10": 0.1497,
+      "evaluated_users": 119
+    },
+    "hgbdt": {
+      "ndcg@10": 0.1107,
+      "recall@10": 0.1712,
+      "map@10": 0.0851,
+      "mrr": 0.0948,
+      "hit_rate@10": 0.2101,
+      "coverage@10": 0.1673,
+      "evaluated_users": 119
+    }
+  },
+  "search_metrics": {
+    "queries_evaluated": 58,
+    "exact_skill_mrr@10": 0.975,
+    "typo_hit_rate@10": 1.0,
+    "filter_violations": 0
+  },
+  "feature_weights": {}
+}

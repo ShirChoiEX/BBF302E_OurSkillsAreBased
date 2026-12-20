@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from 'macros.html' import avatar %}
+{% block title %}Discover{% endblock %}
+{% block content %}
+<h1 class="page-title">Discover members</h1>
+<p class="lead">Search by skill, category, username or bio, then narrow it down by level and rating.</p>
+
+<form method="get" action="{{ url_for('discovery.search_page') }}" role="search" class="panel discover-form">
+  <label for="q" class="discover-keyword">Keyword
+    <span class="search-field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+      <input id="q" name="q" value="{{ q }}" maxlength="100" placeholder="Skill, category, username or bio">
+    </span>
+  </label>
+  <label for="type">Listing type
+    <select id="type" name="type">
+      <option value="OFFER" {{ 'selected' if skill_type == 'OFFER' }}>Offering</option>
+      <option value="LEARN" {{ 'selected' if skill_type == 'LEARN' }}>Wants to learn</option>
+    </select>
+  </label>
+  <label for="category">Category
+    <select id="category" name="category">
+      <option value="">All categories</option>
+      {% for cat in categories %}<option value="{{ cat }}" {{ 'selected' if category == cat }}>{{ cat }}</option>{% endfor %}
+    </select>
+  </label>
+  <label for="proficiency">Min level
+    <select id="proficiency" name="proficiency">
+      <option value="">Any level</option>
+      {% for lvl in proficiencies %}<option value="{{ lvl }}" {{ 'selected' if proficiency == lvl }}>{{ lvl.title() }}</option>{% endfor %}
+    </select>
+  </label>
+  <label for="min_rating">Min rating
+    <input id="min_rating" name="min_rating" type="number" min="0" max="5" step="0.5" value="{{ min_rating }}">
+  </label>
+  <div class="discover-actions">
+    <button class="btn" type="submit">Search</button>
+    <a class="link-quiet" href="{{ url_for('discovery.search_page') }}">Reset</a>
+  </div>
+</form>
+
+<p class="result-meta"><strong>{{ total_matches }}</strong> <span class="muted">matching member{{ 's' if total_matches != 1 }}, ranked by the {{ engine }} search</span></p>
+
+{% if results %}
+<ul class="list">
+  {% for r in results %}
+  <li class="list-item who">
+    {{ avatar(r.full_name, None, r.user_id) }}
+    <div>
+      <a class="who-name" href="{{ url_for('profiles.public_profile', uid=r.user_id) }}">{{ r.full_name }}</a> <span class="muted">@{{ r.username }}</span>
+      {% if r.matched_skill_names %}<div class="tags result-tags">{% for name in r.matched_skill_names %}<span class="tag tag-{{ 'learn' if skill_type == 'LEARN' else 'offer' }}">{{ name }}</span>{% endfor %}</div>{% endif %}
+    </div>
+    <div class="result-side">
+      <span class="person-rating">★ {{ '%.1f'|format(r.average_rating or 0) }}</span>
+      <span>{{ r.matching_skills }} matching skill{{ 's' if r.matching_skills != 1 }}</span>
+      <span>Score {{ '%.3f'|format(r.score or 0) }}</span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="panel empty">
+  <h2>No matches</h2>
+  <p>No active members matched your filters. Try fewer filters or <a href="{{ url_for('discovery.search_page') }}">reset the search</a>.</p>
+</div>
+{% endif %}
+
+{% if pages > 1 %}
+<nav class="pager" aria-label="Search pages">
+  {% if page > 1 %}<a class="btn btn-ghost btn-small" href="{{ url_for('discovery.search_page', q=q, type=skill_type, category=category, proficiency=proficiency, min_rating=min_rating, page=page-1) }}">Previous</a>{% else %}<span></span>{% endif %}
+  <span class="muted">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn btn-ghost btn-small" href="{{ url_for('discovery.search_page', q=q, type=skill_type, category=category, proficiency=proficiency, min_rating=min_rating, page=page+1) }}">Next</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

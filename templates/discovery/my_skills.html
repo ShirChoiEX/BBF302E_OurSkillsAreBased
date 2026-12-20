@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}My skills{% endblock %}
+{% block content %}
+<h1 class="page-title">My skills</h1>
+<p class="lead">The skills you can teach and the skills you want to learn. Search and recommendations use them.</p>
+
+<section class="panel">
+  <h2 class="panel-heading">Add a skill</h2>
+  <form method="post" action="{{ url_for('discovery.my_skills_page') }}" class="form">
+    <input type="hidden" name="action" value="add">
+    <div class="form-row form-row-3">
+      <label for="skill_id">Skill
+        <select id="skill_id" name="skill_id" required>
+          {% for s in catalog %}<option value="{{ s.skill_id }}">{{ s.skill_name }} ({{ s.category }})</option>{% endfor %}
+        </select>
+      </label>
+      <label for="skill_type">Type
+        <select id="skill_type" name="skill_type" required>
+          <option value="OFFER">I can teach it</option>
+          <option value="LEARN">I want to learn it</option>
+        </select>
+      </label>
+      <label for="proficiency">Level
+        <select id="proficiency" name="proficiency" required>
+          {% for lvl in proficiencies %}<option value="{{ lvl }}">{{ lvl.title() }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <label for="description">Description <small>Optional</small>
+      <textarea id="description" name="description" rows="2" maxlength="5000" placeholder="Your experience, or what you want to learn"></textarea>
+    </label>
+    <button class="btn" type="submit">Add skill</button>
+  </form>
+</section>
+
+<h2 class="section-title">Your skills <span class="count">{{ listings|length }}</span></h2>
+{% if listings %}
+<ul class="list">
+  {% for l in listings %}
+  <li class="list-item">
+    <div class="listing-head">
+      <strong>{{ l.skill_name }}</strong>
+      <span class="tag tag-{{ 'offer' if l.skill_type == 'OFFER' else 'learn' }}">{{ 'Teaches' if l.skill_type == 'OFFER' else 'Wants to learn' }}</span>
+      <span class="muted">{{ l.category }}</span>
+    </div>
+    <div class="listing-edit">
+      <form method="post" action="{{ url_for('discovery.my_skills_page') }}" class="listing-form">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="user_skill_id" value="{{ l.user_skill_id }}">
+        <select name="proficiency" aria-label="Level for {{ l.skill_name }}">
+          {% for lvl in proficiencies %}<option value="{{ lvl }}" {{ 'selected' if l.proficiency == lvl }}>{{ lvl.title() }}</option>{% endfor %}
+        </select>
+        <input name="description" value="{{ l.description or '' }}" maxlength="5000" placeholder="Description" aria-label="Description for {{ l.skill_name }}">
+        <button class="btn btn-ghost btn-small" type="submit">Update</button>
+      </form>
+      <form method="post" action="{{ url_for('discovery.my_skills_page') }}">
+        <input type="hidden" name="action" value="remove">
+        <input type="hidden" name="user_skill_id" value="{{ l.user_skill_id }}">
+        <button class="btn btn-danger-ghost btn-small" type="submit">Remove</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="panel empty">
+  <h2>No skills yet</h2>
+  <p>Add a skill above to get personal recommendations.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Skill catalog{% endblock %}
+{% block content %}
+{% include 'admin/_nav.html' %}
+<h1 class="page-title">Skill catalog</h1>
+<p class="lead">The skills members can choose from. A skill that is switched off stays on old exchanges but can no longer be listed.</p>
+
+<section class="panel">
+  <h2 class="panel-heading">Add a skill</h2>
+  <form method="post" action="{{ url_for('discovery.admin_skills_page') }}" class="form">
+    <input type="hidden" name="action" value="create">
+    <div class="form-row">
+      <label for="skill_name">Skill name<input id="skill_name" name="skill_name" required maxlength="100"></label>
+      <label for="category">Category<input id="category" name="category" required maxlength="80"></label>
+    </div>
+    <label for="description">Description <small>Optional</small><input id="description" name="description" maxlength="5000"></label>
+    <button class="btn" type="submit">Add skill</button>
+  </form>
+</section>
+
+<h2 class="section-title">All skills <span class="count">{{ skills|length }}</span></h2>
+<ul class="list">
+  {% for s in skills %}
+  <li class="list-item">
+    <div class="catalog-row">
+      <div>
+        <strong>{{ s.skill_name }}</strong> <span class="muted">{{ s.category }}</span>
+        <small class="catalog-counts">{{ s.offer_count or 0 }} offering, {{ s.learn_count or 0 }} learning</small>
+      </div>
+      <span class="status status-{{ 'active' if s.is_active else 'inactive' }}">{{ 'Active' if s.is_active else 'Inactive' }}</span>
+      <form method="post" action="{{ url_for('discovery.admin_skills_page') }}">
+        <input type="hidden" name="action" value="{{ 'deactivate' if s.is_active else 'reactivate' }}">
+        <input type="hidden" name="skill_id" value="{{ s.skill_id }}">
+        <button class="btn btn-small {{ 'btn-danger-ghost' if s.is_active else 'btn-ghost' }}" type="submit">{{ 'Deactivate' if s.is_active else 'Reactivate' }}</button>
+      </form>
+    </div>
+    <details class="edit-box">
+      <summary>Edit</summary>
+      <form method="post" action="{{ url_for('discovery.admin_skills_page') }}" class="catalog-edit">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="skill_id" value="{{ s.skill_id }}">
+        <input name="skill_name" value="{{ s.skill_name }}" required maxlength="100" aria-label="Skill name">
+        <input name="category" value="{{ s.category }}" required maxlength="80" aria-label="Category">
+        <input name="description" value="{{ s.description or '' }}" maxlength="5000" placeholder="Description" aria-label="Description">
+        <button class="btn btn-small" type="submit">Save</button>
+      </form>
+    </details>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}
