@@ -5,8 +5,6 @@
 !requirements.txt
 !templates/
 !templates/**
-!static/
-!static/**
 !scripts/
 !scripts/*.py
 !tests/
@@ -18,5 +16,16 @@
 
 !auth.py
 !messaging.py
+!accounts.py
+!profiles.py
+!mailer.py
+!static/
+!static/**
 !requirements-data.txt
 !sql/03_verify.sql
+
+!discovery.py
+!admin.py
+!recommender/
+!recommender/**
+!scripts/backup.sh

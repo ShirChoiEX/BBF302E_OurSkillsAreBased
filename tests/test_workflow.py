@@ -153,7 +153,7 @@ finally:
         cursor.execute('DELETE FROM Review WHERE reviewer_id IN ('+marks+') OR reviewed_user_id IN ('+marks+')',tuple(uids)*2)
         cursor.execute('DELETE FROM ExchangeConsent WHERE user_id IN ('+marks+')',tuple(uids))
         cursor.execute('DELETE FROM Report WHERE reporter_id IN ('+marks+') OR reported_user_id IN ('+marks+')',tuple(uids)*2)
-        cursor.execute('DELETE FROM ExchangeRequest WHERE requester_id IN ('+marks+') OR recipient_id IN ('+marks+')',tuple(uids)*2)
+        cursor.execute('DELETE FROM ExchangeRequest WHERE requester_skill_id IN (SELECT user_skill_id FROM UserSkill WHERE user_id IN ('+marks+')) OR recipient_skill_id IN (SELECT user_skill_id FROM UserSkill WHERE user_id IN ('+marks+'))',tuple(uids)*2)
         cursor.execute('DELETE FROM Message WHERE conversation_id IN (SELECT conversation_id FROM Conversation WHERE user_low_id IN ('+marks+') OR user_high_id IN ('+marks+'))',tuple(uids)*2)
         cursor.execute('DELETE FROM Conversation WHERE user_low_id IN ('+marks+') OR user_high_id IN ('+marks+')',tuple(uids)*2)
         cursor.execute('DELETE FROM UserSkill WHERE user_id IN ('+marks+')',tuple(uids))

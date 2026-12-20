@@ -1,0 +1,24 @@
+{% extends 'admin/layout.html' %}
+{% block title %}My ranking{% endblock %}
+{% block page %}
+<h1 class="page-title">My ranking</h1>
+<p class="lead">Your place among active members and how your popularity score is calculated.</p>
+
+<section class="stats" aria-label="Your ranking">
+  <div class="stat"><span class="stat-number">#{{ row.rank }}</span><span class="stat-label">among {{ row.total_active_users }} active members</span></div>
+  <div class="stat"><span class="stat-number">{{ '%.3f'|format(row.score) }}</span><span class="stat-label">Popularity score</span></div>
+</section>
+
+<h2 class="section-title">How the score is made</h2>
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>Part</th><th>Yours</th><th class="num">Points</th><th class="num">Most possible</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Average rating</strong></td><td>{{ '%.1f'|format(row.average_rating) }} of 5 from {{ row.review_count }} review(s){% if row.review_count < 3 %}; counts from 3 reviews{% endif %}</td><td class="num">{{ '%.3f'|format(row.rating_component) }}</td><td class="num">{{ '%.3f'|format(weights.rating_weight) }}</td></tr>
+    <tr><td><strong>Completed exchanges</strong></td><td>{{ row.completed_count }}; 10 gives full points</td><td class="num">{{ '%.3f'|format(row.exchange_component) }}</td><td class="num">{{ '%.3f'|format(weights.exchange_weight) }}</td></tr>
+    <tr><td><strong>Recent activity</strong></td><td>{{ 'Active in the last 30 days' if row.activity_component or not weights.activity_weight else 'Not active in the last 30 days' }}</td><td class="num">{{ '%.3f'|format(row.activity_component) }}</td><td class="num">{{ '%.3f'|format(weights.activity_weight) }}</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted table-note">Members with equal scores share a rank.</p>
+{% endblock %}

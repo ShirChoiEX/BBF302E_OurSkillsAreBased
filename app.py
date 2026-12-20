@@ -1,7 +1,6 @@
 """Milestone 3: basic skill-exchange flow using Flask and raw MySQL queries."""
 import os
 import secrets
-from datetime import datetime, timezone
 from functools import wraps
 
 import bcrypt
@@ -10,14 +9,25 @@ from mysql.connector import Error
 from werkzeug.exceptions import HTTPException
 from db import get_db, query, execute, close_db
 from queries import POPULAR_USERS, RECOMMENDATIONS
-from auth import login_required, issue_token
+from auth import login_required, issue_token, current_user, read_token, revoke
 from messaging import messaging
+from accounts import accounts, check_login, create_account, signup_error
+from profiles import profiles, close_account
+from discovery import discovery, run_ml_search, run_ml_recommendations
+from admin import (admin, all_settings, list_reports, moderate, own_ranking, platform_stats, report_filters,
+                   report_messages, report_reporter, delete_report, reports_by_priority, save_settings, weekly_activity)
 
 app = Flask(__name__)
+app.logger.setLevel('INFO')  # FR-17: the access log for reported chats is written at INFO
 app.config['SECRET_KEY'] = os.getenv('JWT_SECRET', secrets.token_hex(32))
 app.config['MAX_CONTENT_LENGTH'] = 64 * 1024
 app.teardown_appcontext(close_db)
 app.register_blueprint(messaging)
+app.register_blueprint(accounts)
+app.register_blueprint(profiles)
+app.register_blueprint(discovery)
+app.register_blueprint(admin)
+app.context_processor(lambda: {'me': current_user()})
 
 
 def body():
@@ -32,6 +42,13 @@ def text(data, key, maximum, required=True):
     if not isinstance(value, str) or len(value) > maximum or (required and not value.strip()):
         abort(400, f'Invalid {key}.')
     return value.strip()
+
+
+def password_field(data):
+    value = data.get('password', '')
+    if not isinstance(value, str) or not value or len(value) > 100:
+        abort(400, 'Invalid password.')
+    return value
 
 
 def integer(value, name='id'):
@@ -71,7 +88,13 @@ def conversation_for_member(cid):
 
 
 def exchange_for_member(rid):
-    row = query('SELECT * FROM ExchangeRequest WHERE request_id=%s FOR UPDATE', (rid,), one=True)
+    # Participants are the owners of the two listings; lock only the request row.
+    row = query('''
+        SELECT e.*, rs.user_id AS requester_id, ts.user_id AS recipient_id
+        FROM ExchangeRequest e
+        JOIN UserSkill rs ON rs.user_skill_id = e.requester_skill_id
+        JOIN UserSkill ts ON ts.user_skill_id = e.recipient_skill_id
+        WHERE e.request_id = %s FOR UPDATE OF e''', (rid,), one=True)
     if not row:
         abort(404, 'Exchange not found.')
     if g.user['user_id'] not in (row['requester_id'], row['recipient_id']):
@@ -158,33 +181,33 @@ def register():
     email = text(data, 'email', 254).lower()
     username = text(data, 'username', 50)
     name = text(data, 'full_name', 100)
-    password = text(data, 'password', 100)
-    if '@' not in email or not 8 <= len(password.encode()) <= 72:
-        abort(400, 'Provide an email and a password of 8–72 bytes.')
-    hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
-    uid, _ = execute('INSERT INTO `User` (email,username,password_hash,full_name) VALUES (%s,%s,%s,%s)',
-                     (email, username, hashed, name))
-    execute('INSERT INTO UserProfile (user_id) VALUES (%s)', (uid,))
-    get_db().commit()
-    return jsonify(user_id=uid, status='PENDING', message='Account created. Email verification delivery remains pending implementation.'), 201
+    password = password_field(data)
+    error = signup_error(email, username, name, password, password)
+    if error:
+        abort(409 if 'exists' in error or 'taken' in error else 400, error)
+    uid = create_account(email, username, name, password)
+    if uid is None:
+        abort(503, 'The confirmation email could not be sent; nothing was saved.')
+    return jsonify(user_id=uid, status='PENDING', message='Account created. Open the link sent to your email to activate it.'), 201
 
 
 @app.post('/api/login')
 def login():
     data = body()
-    identifier = text(data, 'identifier', 254)
-    password = text(data, 'password', 100)
-    matches = query('SELECT user_id,password_hash,role,status FROM `User` WHERE email=%s OR username=%s',
-                    (identifier, identifier))
-    user = matches[0] if len(matches) == 1 else None
-    if len(password.encode()) > 72 or not user or user['status'] != 'ACTIVE':
-        abort(401, 'Invalid credentials or inactive account.')
-    if not bcrypt.checkpw(password.encode(), user['password_hash'].encode()):
+    user = check_login(text(data, 'identifier', 254), password_field(data))
+    if not user or user['status'] != 'ACTIVE':
         abort(401, 'Invalid credentials or inactive account.')
     execute('UPDATE `User` SET last_active_at=UTC_TIMESTAMP() WHERE user_id=%s', (user['user_id'],))
     get_db().commit()
-    token = issue_token(user['user_id'])
+    token = issue_token(user['user_id'], user['password_hash'], user['role'])
     return jsonify(token=token, user_id=user['user_id'], role=user['role'])
+
+
+@app.post('/api/logout')
+@login_required
+def api_logout():
+    revoke(read_token())
+    return jsonify(message='Signed out. This token no longer works.')
 
 
 @app.get('/api/skills')
@@ -209,8 +232,9 @@ def public_profile(uid):
     profile['listings'] = query('''SELECT us.user_skill_id,s.skill_name,us.skill_type,us.proficiency,us.description
         FROM UserSkill us JOIN Skill s USING(skill_id)
         WHERE us.user_id=%s AND us.is_active=TRUE AND s.is_active=TRUE''', (uid,))
+    limit, offset = page()
     profile['reviews'] = query('''SELECT review_id,reviewer_id,rating,comment,created_at
-        FROM Review WHERE reviewed_user_id=%s ORDER BY created_at DESC LIMIT 20''', (uid,))
+        FROM Review WHERE reviewed_user_id=%s ORDER BY created_at DESC,review_id DESC LIMIT %s OFFSET %s''', (uid, limit, offset))
     return jsonify(profile)
 
 
@@ -294,6 +318,11 @@ def search_users():
         abort(400, 'Rating filter must be between 0 and 5.')
     configured = query("SELECT setting_value FROM SystemSetting WHERE setting_key='search_limit'", one=True)
     limit, offset = page(int(configured['setting_value']))
+    if request.args.get('engine', 'ml') != 'sql':
+        page_num = (offset // max(1, limit)) + 1
+        ml_out = run_ml_search(request.args.get('q', '')[:100], kind, category, level, minimum, page_num, limit=limit)
+        if ml_out is not None:
+            return jsonify(ml_out['results'])
     from queries import SEARCH_USERS
     rows = query(SEARCH_USERS,
         (kind, keyword, keyword, keyword, keyword, category, category, level, level, minimum, limit, offset))
@@ -313,39 +342,41 @@ def popular():
 @login_required
 def recommendations():
     uid = g.user['user_id']
+    configured = query("SELECT setting_value FROM SystemSetting WHERE setting_key='recommendation_limit'", one=True)
+    rec_limit = min(10, int(configured['setting_value']))
+    if request.args.get('engine', 'ml') != 'sql':
+        ml_rec = run_ml_recommendations(uid, limit=rec_limit)
+        if ml_rec is not None:
+            return jsonify(users=ml_rec['users'], fallback=ml_rec['fallback'])
     rows = query(RECOMMENDATIONS, (uid, uid, uid, uid))
     fallback = not bool(rows)
     if fallback:
-        sql = POPULAR_USERS.replace("WHERE u.status='ACTIVE'", "WHERE u.status='ACTIVE' AND u.user_id<>%s AND NOT EXISTS (SELECT 1 FROM ExchangeRequest ex WHERE ex.status IN ('PENDING','ACCEPTED') AND ((ex.requester_id=%s AND ex.recipient_id=u.user_id) OR (ex.recipient_id=%s AND ex.requester_id=u.user_id)))")
+        sql = POPULAR_USERS.replace("WHERE u.status='ACTIVE'", "WHERE u.status='ACTIVE' AND u.user_id<>%s AND NOT EXISTS (SELECT 1 FROM ExchangeRequestUsers ex WHERE ex.status IN ('PENDING','ACCEPTED') AND ((ex.requester_id=%s AND ex.recipient_id=u.user_id) OR (ex.recipient_id=%s AND ex.requester_id=u.user_id)))")
         rows = query(sql + ' LIMIT 10', (uid, uid, uid))
     for row in rows:
         row['reason'] = (f"Offers {row['offered_matches']} of your wanted skills; wants {row['wanted_matches']} skills you offer."
                          if not fallback else 'Popular active user shown because no skill matches were found.')
-    configured = query("SELECT setting_value FROM SystemSetting WHERE setting_key='recommendation_limit'", one=True)
-    return jsonify(users=rows[:min(10, int(configured['setting_value']))], fallback=fallback)
+    return jsonify(users=rows[:rec_limit], fallback=fallback)
 
 
 @app.get('/api/me/ranking')
 @login_required
 def ranking():
-    rows = query(POPULAR_USERS)
-    for rank, row in enumerate(rows, 1):
-        if row['user_id'] == g.user['user_id']:
-            return jsonify(rank=rank, **row)
-    abort(404, 'Ranking unavailable.')
+    row = own_ranking(g.user['user_id'])
+    if not row:
+        abort(404, 'Ranking unavailable.')
+    return jsonify(row)
 
 
 @app.delete('/api/me')
 @login_required
 def delete_account():
-    password = text(body(), 'password', 100)
+    password = password_field(body())
     row = query('SELECT password_hash FROM `User` WHERE user_id=%s FOR UPDATE', (g.user['user_id'],), one=True)
     if len(password.encode()) > 72 or not bcrypt.checkpw(password.encode(), row['password_hash'].encode()):
         abort(403, 'Password confirmation failed.')
-    execute("UPDATE `User` SET status='DELETED',deleted_at=UTC_TIMESTAMP(),full_name='Deleted user' WHERE user_id=%s", (g.user['user_id'],))
-    execute('UPDATE UserSkill SET is_active=FALSE WHERE user_id=%s', (g.user['user_id'],))
-    execute('UPDATE UserProfile SET bio=NULL,profile_image_url=NULL,contact_email=NULL,contact_phone=NULL WHERE user_id=%s', (g.user['user_id'],))
-    get_db().commit()
+    close_account(g.user['user_id'])
+    revoke(read_token())
     return jsonify(message='Account closed and private profile cleared.')
 
 
@@ -361,7 +392,8 @@ def consent(rid):
             ON DUPLICATE KEY UPDATE consented_at=UTC_TIMESTAMP(),revoked_at=NULL''', (rid, uid))
         get_db().commit()
     elif request.method == 'DELETE':
-        execute('UPDATE ExchangeConsent SET revoked_at=UTC_TIMESTAMP() WHERE request_id=%s AND user_id=%s', (rid, uid))
+        execute('UPDATE ExchangeConsent SET revoked_at=UTC_TIMESTAMP() '
+                'WHERE request_id=%s AND user_id=%s AND revoked_at IS NULL', (rid, uid))
         get_db().commit()
     records = query('SELECT user_id,consented_at,revoked_at FROM ExchangeConsent WHERE request_id=%s', (rid,))
     mutual = len(records) == 2 and all(r['revoked_at'] is None for r in records)
@@ -434,54 +466,60 @@ def reports():
 @app.get('/api/admin/reports')
 @admin_required
 def admin_reports():
-    status = request.args.get('status', '')
-    if status not in ('', 'OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'):
-        abort(400, 'Invalid report status.')
-    return jsonify(query('SELECT * FROM Report WHERE (%s=\'\' OR status=%s) ORDER BY created_at DESC LIMIT 100', (status, status)))
+    limit, offset = page(100)
+    return jsonify(list_reports(report_filters(request.args), limit, offset))
+
+
+@app.get('/api/admin/reports/priority')
+@admin_required
+def report_priority():
+    return jsonify(reports_by_priority(integer(request.args.get('min_open', '2'), 'min_open')))
 
 
 @app.get('/api/admin/reports/<int:report_id>/messages')
 @admin_required
 def reported_messages(report_id):
-    row = query("SELECT conversation_id FROM Report WHERE report_id=%s AND status IN ('OPEN','UNDER_REVIEW')", (report_id,), one=True)
-    if not row or not row['conversation_id']:
-        abort(404, 'No conversation under investigation for this report.')
-    app.logger.info('Admin %s inspected report %s conversation %s at %s',
-                    g.user['user_id'], report_id, row['conversation_id'], datetime.now(timezone.utc).isoformat())
-    return jsonify(query('SELECT * FROM Message WHERE conversation_id=%s ORDER BY sent_at DESC LIMIT 100', (row['conversation_id'],)))
+    return jsonify(report_messages(report_id, g.user['user_id']))
 
 
 @app.patch('/api/admin/reports/<int:report_id>')
 @admin_required
 def moderate_report(report_id):
-    row = query('SELECT reported_user_id FROM Report WHERE report_id=%s FOR UPDATE', (report_id,), one=True)
-    if not row:
-        abort(404, 'Report not found.')
     data = body()
-    status = data.get('status')
-    if status not in ('UNDER_REVIEW', 'RESOLVED', 'DISMISSED'):
-        abort(400, 'Invalid report status.')
-    if 'ban' in data:
-        if not isinstance(data['ban'], bool) or status != 'RESOLVED':
-            abort(400, 'A ban/unban action requires boolean ban and RESOLVED status.')
-        target = query('SELECT role,status FROM `User` WHERE user_id=%s FOR UPDATE', (row['reported_user_id'],), one=True)
-        if target['role'] == 'ADMIN' or target['status'] in ('DELETED', 'PENDING'):
-            abort(409, 'This account cannot be banned or unbanned here.')
-        execute('UPDATE `User` SET status=%s WHERE user_id=%s', ('BANNED' if data['ban'] else 'ACTIVE', row['reported_user_id']))
-    execute('UPDATE Report SET status=%s,handled_by_id=%s WHERE report_id=%s', (status, g.user['user_id'], report_id))
-    get_db().commit()
-    return jsonify(message='Report and account action committed together.')
+    if 'ban' in data and not isinstance(data['ban'], bool):
+        abort(400, 'A ban/unban action requires boolean ban and RESOLVED status.')
+    canceled = moderate(report_id, data.get('status'), g.user['user_id'], data.get('ban'))
+    return jsonify(message='Report and account action committed together.', canceled_requests=canceled)
+
+
+@app.delete('/api/admin/reports/<int:report_id>')
+@admin_required
+def remove_report(report_id):
+    delete_report(report_id, g.user['user_id'])
+    return jsonify(message='Dismissed report deleted.')
+
+
+@app.post('/api/admin/reports/<int:report_id>/report-reporter')
+@admin_required
+def create_report_about_reporter(report_id):
+    data = body()
+    new_id = report_reporter(report_id, g.user['user_id'], text(data, 'reason', 120), text(data, 'details', 1000, False))
+    return jsonify(report_id=new_id), 201
 
 
 @app.get('/api/admin/stats')
 @admin_required
 def statistics():
-    return jsonify(users=query('SELECT status,COUNT(*) AS count FROM `User` GROUP BY status'),
-        requests=query('SELECT status,COUNT(*) AS count FROM ExchangeRequest GROUP BY status'),
-        totals=query('''SELECT (SELECT COUNT(*) FROM Message) AS messages,
-        (SELECT COUNT(*) FROM Report WHERE status='OPEN') AS open_reports,
-        (SELECT COUNT(*) FROM `User` WHERE last_active_at>=UTC_TIMESTAMP()-INTERVAL 7 DAY) AS active_7_days,
-        (SELECT COUNT(*) FROM `User` WHERE last_active_at>=UTC_TIMESTAMP()-INTERVAL 30 DAY) AS active_30_days''', one=True))
+    return jsonify(platform_stats())
+
+
+@app.get('/api/admin/activity')
+@admin_required
+def activity():
+    weeks = integer(request.args.get('weeks', '8'), 'weeks')
+    if weeks > 52:
+        abort(400, 'Choose 1 to 52 weeks.')
+    return jsonify(weekly_activity(weeks))
 
 
 @app.route('/api/admin/settings', methods=['GET', 'PATCH'])
@@ -489,21 +527,8 @@ def statistics():
 def settings():
     if request.method == 'PATCH':
         data = body()
-        key = text(data, 'setting_key', 80)
-        try:
-            value = float(data.get('setting_value'))
-        except (ValueError, TypeError):
-            abort(400, 'Invalid numeric setting.')
-        allowed = {'rating_weight', 'exchange_weight', 'skill_match_weight', 'activity_weight'}
-        if key in allowed:
-            valid = 0 <= value <= 1
-        else:
-            valid = key in ('search_limit', 'recommendation_limit') and 1 <= value <= 100 and value.is_integer()
-        if not valid:
-            abort(400, 'Setting name or value is outside its allowed range.')
-        execute('UPDATE SystemSetting SET setting_value=%s,updated_by_id=%s WHERE setting_key=%s', (value, g.user['user_id'], key))
-        get_db().commit()
-    return jsonify(query('SELECT * FROM SystemSetting ORDER BY setting_key'))
+        save_settings({text(data, 'setting_key', 80): data.get('setting_value')}, g.user['user_id'])
+    return jsonify(all_settings())
 
 
 @app.route('/api/admin/skills', methods=['POST'])

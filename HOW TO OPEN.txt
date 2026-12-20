@@ -1,0 +1,10 @@
+1. Install Docker Desktop and open it. Wait until it says it is running.
+2. Mac: right-click start-mac.command and choose Open. Windows: double-click start-windows.bat.
+3. The site opens at http://127.0.0.1:5001/ (the first start takes a minute or two).
+4. Sign in with demo1 / SkillsDemo2026! or register your own account at /register.
+
+Emails (account confirmation, password reset, email change) arrive in a local
+test inbox at http://localhost:8025 . Open the email there and click its link.
+
+If you already ran this project before, copy your old DB_PASSWORD into .env.
+Stop the site with: docker compose stop

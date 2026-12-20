@@ -1,0 +1,71 @@
+{% extends 'admin/layout.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page %}
+<h1 class="page-title">Dashboard</h1>
+<p class="lead">How the platform is doing and which members need attention.</p>
+
+<section class="stats" aria-label="Totals">
+  <a class="stat" href="{{ url_for('admin.reports_page', status='OPEN') }}"><span class="stat-number">{{ stats.totals.open_reports }}</span><span class="stat-label">Open reports</span></a>
+  <div class="stat"><span class="stat-number">{{ stats.totals.active_7_days }}</span><span class="stat-label">Active in 7 days</span></div>
+  <div class="stat"><span class="stat-number">{{ stats.totals.active_30_days }}</span><span class="stat-label">Active in 30 days</span></div>
+  <div class="stat"><span class="stat-number">{{ stats.totals.messages }}</span><span class="stat-label">Messages</span></div>
+</section>
+
+<h2 class="section-title">Members with repeated open reports</h2>
+{% if priority %}
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>Member</th><th>Account</th><th class="num">Open</th><th class="num">Under review</th><th class="num">Resolved before</th><th class="num">Chats to check</th><th>Open reports, oldest first</th></tr></thead>
+  <tbody>
+  {% for row in priority %}
+  <tr>
+    <td><strong>{{ row.username }}</strong></td>
+    <td><span class="status status-{{ row.status|lower }}">{{ row.status|capitalize }}</span></td>
+    <td class="num">{{ row.open_reports }}</td>
+    <td class="num">{{ row.under_review }}</td>
+    <td class="num">{{ row.resolved_before }}</td>
+    <td class="num">{{ row.conversations_to_check }}</td>
+    <td>{% for id in row.open_report_ids.split(',') %}<a href="{{ url_for('admin.report_page', report_id=id|int) }}">#{{ id }}</a> {% endfor %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="panel empty"><p>No member has two or more open reports.</p></div>
+{% endif %}
+
+<h2 class="section-title">Weekly activity</h2>
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>Week from</th><th class="num">New members</th><th class="num">Active members</th><th class="num">Messages</th><th class="num">Pending</th><th class="num">Accepted</th><th class="num">Rejected</th><th class="num">Completed</th><th class="num">Canceled</th><th class="num">Reports</th></tr></thead>
+  <tbody>
+  {% for w in stats.weekly %}
+  <tr><td>{{ w.week_start }}</td><td class="num">{{ w.registrations }}</td><td class="num">{{ w.active_users }}</td><td class="num">{{ w.messages }}</td><td class="num">{{ w.requests_pending }}</td><td class="num">{{ w.requests_accepted }}</td><td class="num">{{ w.requests_rejected }}</td><td class="num">{{ w.requests_completed }}</td><td class="num">{{ w.requests_canceled }}</td><td class="num">{{ w.reports }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted table-note">Weeks start on Monday (UTC). Active members sent a message, proposed an exchange or sent a report. Exchange requests are counted in the week they were proposed, by their current status.</p>
+
+<div class="split">
+  <section>
+    <h2 class="section-title">Members by status</h2>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Status</th><th class="num">Members</th></tr></thead>
+      <tbody>{% for row in stats.users %}<tr><td><span class="status status-{{ row.status|lower }}">{{ row.status|capitalize }}</span></td><td class="num">{{ row.count }}</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+  </section>
+  <section>
+    <h2 class="section-title">Exchange requests by status</h2>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Status</th><th class="num">Requests</th></tr></thead>
+      <tbody>{% for row in stats.requests %}<tr><td><span class="status status-{{ row.status|lower }}">{{ row.status|capitalize }}</span></td><td class="num">{{ row.count }}</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

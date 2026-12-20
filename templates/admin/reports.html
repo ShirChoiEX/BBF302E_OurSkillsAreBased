@@ -1,0 +1,55 @@
+{% extends 'admin/layout.html' %}
+{% block title %}Reports{% endblock %}
+{% block page %}
+<h1 class="page-title">Reports</h1>
+<p class="lead">Reports sent by members or opened by an admin. Open a report to read the chat and decide what happens.</p>
+
+<div class="toolbar">
+  <form method="get" class="filters">
+    <label>Status
+      <select name="status">
+        <option value="">All</option>
+        {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s.replace('_', ' ')|capitalize }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Reason contains
+      <input name="reason" list="reasons" maxlength="120" value="{{ filters.reason }}">
+    </label>
+    <datalist id="reasons">{% for r in reasons %}<option value="{{ r }}">{% endfor %}</datalist>
+    <label>From <input type="date" name="from" value="{{ filters['from'] }}"></label>
+    <label>To <input type="date" name="to" value="{{ filters['to'] }}"></label>
+    <button class="btn btn-ghost btn-small" type="submit">Filter</button>
+    <a class="link-quiet" href="{{ url_for('admin.reports_page') }}">Clear</a>
+  </form>
+</div>
+
+{% if rows %}
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>Report</th><th>Date (UTC)</th><th>Reported member</th><th>Reporter</th><th>Reason</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><a href="{{ url_for('admin.report_page', report_id=r.report_id) }}"><strong>#{{ r.report_id }}</strong></a></td>
+    <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+    <td>{{ r.reported_user }}{% if r.reported_status == 'BANNED' %} <span class="status status-banned">Banned</span>{% endif %}</td>
+    <td>{{ r.reporter }}</td>
+    <td>{{ r.reason }}</td>
+    <td><span class="status status-{{ r.status|lower|replace('_', '-') }}">{{ r.status.replace('_', ' ')|capitalize }}</span></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="panel empty"><h2>No reports</h2><p>No reports match these filters.</p></div>
+{% endif %}
+
+{% if page > 1 or more %}
+<nav class="pager" aria-label="More reports">
+  {% if page > 1 %}<a class="btn btn-ghost btn-small" href="{{ url_for('admin.reports_page', page=page-1, **filters) }}">Newer</a>{% else %}<span></span>{% endif %}
+  <span class="muted">Page {{ page }}</span>
+  {% if more %}<a class="btn btn-ghost btn-small" href="{{ url_for('admin.reports_page', page=page+1, **filters) }}">Older</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

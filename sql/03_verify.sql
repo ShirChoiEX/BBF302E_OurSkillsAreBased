@@ -33,24 +33,28 @@ WHERE m.sender_id NOT IN (c.user_low_id, c.user_high_id)
 
 UNION ALL
 -- IR-06: a request uses each side's own OFFER listing, between the conversation's participants
-SELECT 'IR-06 request is between the participants', COUNT(*)
-FROM ExchangeRequest r JOIN Conversation c ON c.conversation_id = r.conversation_id
-WHERE LEAST(r.requester_id, r.recipient_id) <> c.user_low_id
-   OR GREATEST(r.requester_id, r.recipient_id) <> c.user_high_id
+-- Requester, recipient and conversation are derived from the two listings (ExchangeRequestUsers),
+-- so a request is between its conversation's participants by construction. Every request must
+-- still have a conversation for its two listing owners, and the owners must differ.
+SELECT 'IR-06 request has a conversation between two different users', COUNT(*)
+FROM ExchangeRequest r
+WHERE r.request_id NOT IN (SELECT request_id FROM ExchangeRequestUsers WHERE requester_id <> recipient_id)
 
 UNION ALL
-SELECT 'IR-06 requester listing is own OFFER', COUNT(*)
+-- Requester and recipient are the listing owners (see ExchangeRequestUsers), so ownership
+-- holds by construction; the listings must still be OFFER listings.
+SELECT 'IR-06 requester listing is an OFFER', COUNT(*)
 FROM ExchangeRequest r JOIN UserSkill us ON us.user_skill_id = r.requester_skill_id
-WHERE us.user_id <> r.requester_id OR us.skill_type <> 'OFFER'
+WHERE us.skill_type <> 'OFFER'
 
 UNION ALL
-SELECT 'IR-06 recipient listing is own OFFER', COUNT(*)
+SELECT 'IR-06 recipient listing is an OFFER', COUNT(*)
 FROM ExchangeRequest r JOIN UserSkill us ON us.user_skill_id = r.recipient_skill_id
-WHERE us.user_id <> r.recipient_id OR us.skill_type <> 'OFFER'
+WHERE us.skill_type <> 'OFFER'
 
 UNION ALL
 SELECT 'IR-06 request made after the conversation started', COUNT(*)
-FROM ExchangeRequest r JOIN Conversation c ON c.conversation_id = r.conversation_id
+FROM ExchangeRequestUsers r JOIN Conversation c ON c.conversation_id = r.conversation_id
 WHERE r.created_at < c.created_at
 
 UNION ALL
@@ -67,7 +71,7 @@ WHERE r.status <> 'COMPLETED'
 
 UNION ALL
 SELECT 'IR-08 reviewer and reviewed are the two participants', COUNT(*)
-FROM Review v JOIN ExchangeRequest r ON r.request_id = v.exchange_request_id
+FROM Review v JOIN ExchangeRequestUsers r ON r.request_id = v.exchange_request_id
 WHERE NOT ((v.reviewer_id = r.requester_id AND v.reviewed_user_id = r.recipient_id)
         OR (v.reviewer_id = r.recipient_id AND v.reviewed_user_id = r.requester_id))
 
@@ -84,7 +88,7 @@ WHERE r.status NOT IN ('ACCEPTED','COMPLETED')
 
 UNION ALL
 SELECT 'IR-09 consent given by a participant', COUNT(*)
-FROM ExchangeConsent x JOIN ExchangeRequest r ON r.request_id = x.request_id
+FROM ExchangeConsent x JOIN ExchangeRequestUsers r ON r.request_id = x.request_id
 WHERE x.user_id NOT IN (r.requester_id, r.recipient_id)
 
 UNION ALL
@@ -93,11 +97,13 @@ FROM ExchangeConsent x JOIN ExchangeRequest r ON r.request_id = x.request_id
 WHERE x.consented_at < r.responded_at
 
 UNION ALL
--- IR-10: a conversation report is between its participants; reports are handled by admins
-SELECT 'IR-10 conversation report is between participants', COUNT(*)
+-- IR-10: a conversation report is about a participant, sent by the other participant or opened by an
+-- admin who read the chat (FR-17); reports are handled by admins
+SELECT 'IR-10 conversation report is between participants or by an admin', COUNT(*)
 FROM Report p JOIN Conversation c ON c.conversation_id = p.conversation_id
-WHERE LEAST(p.reporter_id, p.reported_user_id) <> c.user_low_id
-   OR GREATEST(p.reporter_id, p.reported_user_id) <> c.user_high_id
+JOIN User a ON a.user_id = p.reporter_id
+WHERE p.reported_user_id NOT IN (c.user_low_id, c.user_high_id)
+   OR (p.reporter_id NOT IN (c.user_low_id, c.user_high_id) AND a.role <> 'ADMIN')
 
 UNION ALL
 SELECT 'IR-10 handler is an ADMIN', COUNT(*)
@@ -128,7 +134,7 @@ FROM User u
 WHERE u.status = 'PENDING' AND (
       EXISTS (SELECT 1 FROM UserSkill s WHERE s.user_id = u.user_id)
    OR EXISTS (SELECT 1 FROM Conversation c WHERE u.user_id IN (c.user_low_id, c.user_high_id))
-   OR EXISTS (SELECT 1 FROM ExchangeRequest r WHERE u.user_id IN (r.requester_id, r.recipient_id))
+   OR EXISTS (SELECT 1 FROM ExchangeRequestUsers r WHERE u.user_id IN (r.requester_id, r.recipient_id))
    OR EXISTS (SELECT 1 FROM Report p WHERE p.reporter_id = u.user_id))
 
 UNION ALL

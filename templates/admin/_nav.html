@@ -1,0 +1,8 @@
+{% set ep = request.endpoint %}
+<nav class="subnav" aria-label="Admin pages">
+  <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if ep == 'admin.dashboard' }}">Dashboard</a>
+  <a href="{{ url_for('admin.reports_page') }}" class="{{ 'active' if ep in ('admin.reports_page', 'admin.report_page') }}">Reports</a>
+  <a href="{{ url_for('admin.settings_page') }}" class="{{ 'active' if ep == 'admin.settings_page' }}">Search settings</a>
+  <a href="{{ url_for('discovery.admin_skills_page') }}" class="{{ 'active' if ep == 'discovery.admin_skills_page' }}">Skill catalog</a>
+  <a href="{{ url_for('accounts.token_audit') }}" class="{{ 'active' if ep == 'accounts.token_audit' }}">Link audit</a>
+</nav>

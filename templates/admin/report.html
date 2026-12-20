@@ -1,0 +1,79 @@
+{% extends 'admin/layout.html' %}
+{% block title %}Report #{{ report.report_id }}{% endblock %}
+{% block page %}
+<a class="back-link" href="{{ url_for('admin.reports_page') }}">All reports</a>
+<div class="title-row">
+  <h1 class="page-title">Report #{{ report.report_id }}</h1>
+  <span class="status status-{{ report.status|lower|replace('_', '-') }}">{{ report.status.replace('_', ' ')|capitalize }}</span>
+</div>
+
+<section class="panel report-panel">
+  <dl class="details">
+    <dt>Status</dt><dd>{{ report.status.replace('_', ' ')|capitalize }}{% if report.handler %}, handled by {{ report.handler }}{% endif %}</dd>
+    <dt>Reported member</dt><dd>{{ report.reported_user }} <span class="status status-{{ report.reported_status|lower }}">{{ report.reported_status|capitalize }}</span></dd>
+    <dt>Reporter</dt><dd>{{ report.reporter }}</dd>
+    <dt>Date (UTC)</dt><dd>{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</dd>
+    <dt>Reason</dt><dd>{{ report.reason }}</dd>
+    <dt>Details</dt><dd class="pre-line">{{ report.details or 'None given' }}</dd>
+  </dl>
+</section>
+
+<section class="panel">
+  <h2>Reported chat</h2>
+  {% if messages is not none %}
+  <div class="msg-thread report-thread">
+    {% for m in messages %}
+    <div class="msg-bubble">
+      <p class="msg-text">{{ m.message_text }}</p>
+      <span class="msg-meta">{{ m.sender }}, {{ m.sent_at.strftime('%Y-%m-%d %H:%M') }}</span>
+    </div>
+    {% else %}
+    <p class="msg-empty">This chat has no messages.</p>
+    {% endfor %}
+  </div>
+  <p class="muted table-note">Latest 100 messages at most, oldest first.</p>
+  {% elif not report.conversation_id %}
+  <p class="muted">This report is about a profile, not a chat.</p>
+  {% elif report.status in ('OPEN', 'UNDER_REVIEW') %}
+  <p><a class="btn btn-ghost btn-small" href="{{ url_for('admin.report_page', report_id=report.report_id, messages=1) }}">Read the messages</a> <span class="muted">Your access is logged.</span></p>
+  {% else %}
+  <p class="muted">The chat can only be read while the report is open or under review.</p>
+  {% endif %}
+</section>
+
+{% if report.conversation_id and report.status in ('OPEN', 'UNDER_REVIEW') and report.reporter_role != 'ADMIN' and report.reporter_status != 'DELETED' %}
+<section class="panel">
+  <h2>Report the other person</h2>
+  <p class="muted">If {{ report.reporter }} was abusive in this chat too, open a separate report about them.</p>
+  <form method="post" class="form">
+    <input type="hidden" name="action" value="report_reporter">
+    <label>Reason
+      <select name="reason" required>
+        <option value="">Choose a reason</option>
+        {% for r in reasons %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Details (optional)<textarea name="details" rows="3" maxlength="1000"></textarea></label>
+    <button class="btn btn-outline" type="submit">Open a report about {{ report.reporter }}</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Decision</h2>
+  <form method="post" class="decision">
+    <button class="btn btn-ghost" name="action" value="review">Mark under review</button>
+    <button class="btn" name="action" value="resolve">Resolve</button>
+    <button class="btn btn-ghost" name="action" value="dismiss">Dismiss</button>
+    {% if report.reported_role != 'ADMIN' and report.reported_status == 'ACTIVE' %}
+    <button class="btn btn-danger" name="action" value="ban" onclick="return confirm('Ban this member and cancel their pending exchange requests?')">Ban member and resolve</button>
+    {% elif report.reported_status == 'BANNED' %}
+    <button class="btn btn-outline" name="action" value="unban">Unban member and resolve</button>
+    {% endif %}
+    {% if report.status == 'DISMISSED' %}
+    <button class="btn btn-danger-ghost" name="action" value="delete" onclick="return confirm('Delete this dismissed report for good?')">Delete report</button>
+    {% endif %}
+  </form>
+  <p class="muted table-note">Only a dismissed report can be deleted. A ban cancels the member's pending exchange requests. Lifting it does not reopen them.</p>
+</section>
+{% endblock %}

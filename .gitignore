@@ -42,3 +42,6 @@ local-backups/
 # Local commit-planning helpers
 /COMMIT_STEPS.md
 /scripts/stage_app_member.py
+
+# Local database backups (scripts/backup.sh)
+backups/

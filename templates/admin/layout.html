@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if me and me.role == 'ADMIN' and request.endpoint != 'admin.ranking_page' %}{% include 'admin/_nav.html' %}{% endif %}
+{% block page %}{% endblock %}
+{% endblock %}

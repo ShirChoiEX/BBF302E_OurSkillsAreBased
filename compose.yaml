@@ -29,10 +29,33 @@ services:
       DB_NAME: skills_exchange
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      MAIL_SERVER: mailpit
+      APP_URL: ${APP_URL:-}
     ports:
       - "127.0.0.1:5001:5001"
     volumes:
       - ./evidence/performance:/results
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+  backup:
+    image: mysql:8.4
+    environment:
+      DB_NAME: skills_exchange
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup.sh:/backup.sh:ro
+    entrypoint: ["bash", "/backup.sh"]
+    command: ["schedule"]
+    init: true
     depends_on:
       mysql:
         condition: service_healthy

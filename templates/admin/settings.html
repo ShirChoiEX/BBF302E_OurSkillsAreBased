@@ -1,0 +1,25 @@
+{% extends 'admin/layout.html' %}
+{% block title %}Search settings{% endblock %}
+{% block page %}
+<h1 class="page-title">Search settings</h1>
+<p class="lead">Weights and limits used by search, recommendations and the popularity ranking.</p>
+
+<form method="post">
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Setting</th><th>Value</th><th>Allowed</th><th>Last change (UTC)</th></tr></thead>
+    <tbody>
+    {% for s in rows %}{% set weight = s.setting_key in weights %}
+    <tr>
+      <td><label for="{{ s.setting_key }}"><strong>{{ s.setting_key.replace('_', ' ')|capitalize }}</strong></label><small>{{ s.description or '' }}</small></td>
+      <td class="setting-value"><input id="{{ s.setting_key }}" name="{{ s.setting_key }}" type="number" required {% if weight %}min="0" max="1" step="0.0001" value="{{ s.setting_value }}"{% else %}min="1" max="100" step="1" value="{{ s.setting_value|int }}"{% endif %}></td>
+      <td>{{ '0 to 1' if weight else 'Whole number, 1 to 100' }}</td>
+      <td>{{ s.updated_at.strftime('%Y-%m-%d %H:%M') }}{% if s.updated_by %}<small>by {{ s.updated_by }}</small>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="form-actions"><button class="btn" type="submit">Save changes</button></div>
+</form>
+{% endblock %}
