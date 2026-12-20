@@ -9,8 +9,11 @@ Member avatars without a profile picture
   "Notionists" avatar style by Zoish, CC0 1.0, loaded from the DiceBear API
   (https://www.dicebear.com/styles/notionists). Shown only when a member has no working picture link.
 
-Logo and search icons
-  Lucide icons "sprout", "search" and "chevron-down" (https://lucide.dev), ISC license.
+Logo (favicon.svg and the logo in the page header)
+  Drawn for this project: an "S" made from a two-way swap arrow.
+
+Search and menu icons
+  Lucide icons "search" and "chevron-down" (https://lucide.dev), ISC license.
 
 Fonts (static/fonts)
-  Source Serif 4 and Figtree, SIL Open Font License 1.1 (license files next to the fonts).
+  Schibsted Grotesk, SIL Open Font License 1.1 (license file next to the fonts).
