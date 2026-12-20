@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block page_class %}medium{% endblock %}
+{% block content %}
+<h1 class="page-title">Reports</h1>
+<p class="lead">Tell us about a profile or a conversation that breaks the rules. Only admins see reports.</p>
+
+<section class="panel settings">
+  <div class="settings-intro">
+    <h2>New report</h2>
+    <p>Include the conversation if something happened in your chat, so an admin can read it.</p>
+  </div>
+  <form method="post" class="form">
+    <div class="form-row">
+      <label>Member's username<input name="username" value="{{ form.username }}" required maxlength="50"></label>
+      <label>Reason
+        <select name="reason" required>
+          <option value="">Choose a reason</option>
+          {% for r in reasons %}<option {{ 'selected' if form.reason == r }}>{{ r }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" name="chat" value="1" {{ 'checked' if form.chat }}> Include our conversation</label>
+    <label>What happened? (optional)<textarea name="details" rows="3" maxlength="1000">{{ form.details }}</textarea></label>
+    <button class="btn" type="submit">Send report</button>
+  </form>
+</section>
+
+<h2 class="section-title">Your reports <span class="count">{{ sent|length }}</span></h2>
+{% if sent %}
+<ul class="list">
+  {% for r in sent %}
+  <li class="list-item report">
+    <div class="report-head">
+      <strong>{{ r.reason }}</strong>
+      <span class="status status-{{ r.status|lower|replace('_', '-') }}">{{ r.status|replace('_', ' ')|capitalize }}</span>
+    </div>
+    <p class="muted">About {% if r.user_status == 'ACTIVE' %}<a href="{{ url_for('profiles.public_profile', uid=r.user_id) }}">{{ r.full_name }}</a>{% else %}{{ r.full_name }}{% endif %}{% if r.conversation_id %}, conversation included{% endif %}, sent {{ r.created_at.strftime('%d %b %Y') }}</p>
+    {% if r.details %}<p>{{ r.details }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="panel empty"><p>You have not sent any reports.</p></div>
+{% endif %}
+{% endblock %}

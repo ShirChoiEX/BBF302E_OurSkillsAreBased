@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import avatar %}
+{% block title %}Edit profile{% endblock %}
+{% block page_class %}medium{% endblock %}
+{% block content %}
+<h1 class="page-title">Edit profile</h1>
+<form method="post" class="form">
+  <section class="panel settings">
+    <div class="settings-intro">
+      <h2>Public details</h2>
+      <p>Everyone can see these on your profile.</p>
+      <div class="preview">{{ avatar(me.full_name, profile.profile_image_url, me.user_id, 'lg') }}</div>
+    </div>
+    <div class="form">
+      <label>Profile picture link<input name="profile_image_url" type="url" value="{{ profile.profile_image_url or '' }}" maxlength="500" placeholder="https://..."></label>
+      <label>Bio<textarea name="bio" rows="5" maxlength="1000" placeholder="What do you like teaching? How do you like to learn?">{{ profile.bio or '' }}</textarea>
+        <small>Up to 1000 characters.</small></label>
+    </div>
+  </section>
+  <section class="panel settings">
+    <div class="settings-intro">
+      <h2>Private contact details</h2>
+      <p>Hidden from your profile. Shared with an exchange partner only when you both agree on the Contacts page.</p>
+    </div>
+    <div class="form">
+      <label>Contact email<input name="contact_email" type="email" value="{{ profile.contact_email or '' }}" maxlength="254"></label>
+      <label>Phone<input name="contact_phone" type="tel" value="{{ profile.contact_phone or '' }}" maxlength="30" placeholder="+90 555 123 45 67"></label>
+    </div>
+  </section>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ url_for('profiles.me') }}">Cancel</a>
+    <button class="btn" type="submit">Save profile</button>
+  </div>
+</form>
+{% endblock %}

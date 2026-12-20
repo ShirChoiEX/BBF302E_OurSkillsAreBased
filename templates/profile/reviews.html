@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import avatar, stars, star_input %}
+{% block title %}Reviews{% endblock %}
+{% block page_class %}medium{% endblock %}
+{% block content %}
+<h1 class="page-title">Reviews</h1>
+<p class="lead">You can review each completed exchange once. Your review shows on your partner's profile.</p>
+
+<h2 class="section-title">Waiting for your review <span class="count">{{ waiting|length }}</span></h2>
+{% if waiting %}
+<ul class="list">
+  {% for e in waiting %}
+  <li class="list-item">
+    <div class="who">
+      {{ avatar(e.partner_name, e.partner_image, e.partner_id) }}
+      <div>
+        {% if e.partner_status == 'ACTIVE' %}<a class="who-name" href="{{ url_for('profiles.public_profile', uid=e.partner_id) }}">{{ e.partner_name }}</a>{% else %}<span class="who-name">{{ e.partner_name }}</span>{% endif %}
+        <div class="swap-line"><span class="tag tag-offer">You taught {{ e.my_skill }}</span><span class="swap-icon" aria-label="in exchange for">⇄</span><span class="tag tag-learn">You learned {{ e.their_skill }}</span></div>
+      </div>
+      <time class="muted" datetime="{{ e.completed_at.isoformat() }}">Completed {{ e.completed_at.strftime('%d %b %Y') }}</time>
+    </div>
+    <form method="post" action="{{ url_for('profiles.create_review', rid=e.request_id) }}" class="review-form">
+      {{ star_input('new' ~ e.request_id) }}
+      <label class="grow">Comment (optional)<textarea name="comment" rows="2" maxlength="1000" placeholder="What was it like to learn with {{ e.partner_name.split(' ')[0] }}?"></textarea></label>
+      <button class="btn btn-small" type="submit">Post review</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="panel empty"><p>You are all caught up. Completed exchanges you have not reviewed will appear here.</p></div>
+{% endif %}
+
+<h2 class="section-title">Reviews you wrote <span class="count">{{ written|length }}</span></h2>
+{% if written %}
+<ul class="list">
+  {% for e in written %}
+  <li class="list-item">
+    <div class="who">
+      {{ avatar(e.partner_name, e.partner_image, e.partner_id) }}
+      <div>
+        {% if e.partner_status == 'ACTIVE' %}<a class="who-name" href="{{ url_for('profiles.public_profile', uid=e.partner_id) }}">{{ e.partner_name }}</a>{% else %}<span class="who-name">{{ e.partner_name }}</span>{% endif %}
+        <div class="swap-line"><span class="tag tag-offer">You taught {{ e.my_skill }}</span><span class="swap-icon" aria-label="in exchange for">⇄</span><span class="tag tag-learn">You learned {{ e.their_skill }}</span></div>
+      </div>
+      {{ stars(e.rating) }}
+    </div>
+    {% if e.comment %}<p class="quote">{{ e.comment }}</p>{% endif %}
+    <details class="edit-box">
+      <summary>Edit or delete</summary>
+      <form method="post" action="{{ url_for('profiles.edit_review', review_id=e.review_id) }}" class="review-form">
+        {{ star_input('edit' ~ e.review_id, e.rating) }}
+        <label class="grow">Comment<textarea name="comment" rows="2" maxlength="1000">{{ e.comment or '' }}</textarea></label>
+        <button class="btn btn-small" type="submit">Save changes</button>
+      </form>
+      <form method="post" action="{{ url_for('profiles.delete_review', review_id=e.review_id) }}" onsubmit="return confirm('Delete this review?')">
+        <button class="btn btn-danger-ghost btn-small" type="submit">Delete review</button>
+      </form>
+    </details>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="panel empty"><p>You have not written any reviews yet.</p></div>
+{% endif %}
+{% endblock %}
