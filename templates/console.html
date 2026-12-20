@@ -3,14 +3,8 @@
 {% block page_class %}medium{% endblock %}
 {% block content %}
 <h1 class="page-title">API console</h1>
-<p class="lead">Runs JSON requests against the API, for features that do not have pages yet. Sign in below to use protected routes. See API_REFERENCE.md for the routes.</p>
+<p class="lead">Runs JSON requests against the API with your current sign-in, for features that do not have pages yet. See API_REFERENCE.md for the routes.</p>
 <section class="panel console">
-  <div class="console-row" style="grid-template-columns: 1fr 1fr auto">
-    <input id="identifier" value="demo1" aria-label="Username or email">
-    <input id="password" type="password" placeholder="Password" aria-label="Password">
-    <button id="login" class="btn btn-ghost" type="button">Sign in</button>
-  </div>
-  <p id="login-status" class="muted">Not signed in. Public routes still work.</p>
   <div class="console-row">
     <select id="method" aria-label="HTTP method"><option>GET</option><option>POST</option><option>PATCH</option><option>PUT</option><option>DELETE</option></select>
     <input id="path" value="/api/me/profile" aria-label="API path">
@@ -24,22 +18,12 @@
 {% block scripts %}
 <script>
 const el = id => document.getElementById(id);
-let token = '';
-el('login').addEventListener('click', async () => {
-  const response = await fetch('/api/login', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({identifier: el('identifier').value, password: el('password').value})});
-  const result = await response.json();
-  token = response.ok ? result.token : '';
-  el('login-status').textContent = response.ok ? 'Signed in as ' + el('identifier').value + ' (' + result.role + ').' : result.error;
-});
 el('send').addEventListener('click', async () => {
   const method = el('method').value, path = el('path').value;
   if (!path.startsWith('/api/')) { el('output').textContent = 'Use an /api/ path.'; return; }
   try {
     const body = method === 'GET' ? undefined : JSON.stringify(JSON.parse(el('payload').value || '{}'));
-    const headers = {'Content-Type': 'application/json'};
-    if (token) headers.Authorization = 'Bearer ' + token;
-    const response = await fetch(path, {method, headers, body});
+    const response = await fetch(path, {method, headers: {'Content-Type': 'application/json'}, body});
     el('output').textContent = method + ' ' + path + ' → HTTP ' + response.status + '\n' + JSON.stringify(await response.json(), null, 2);
   } catch (error) {
     el('output').textContent = error.message;

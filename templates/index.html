@@ -9,7 +9,11 @@
       <p>A community where you can teach what you know and learn what you're curious about.</p>
       <div class="hero-actions">
         <a class="btn btn-large" href="#browse">Find a Skill</a>
-        <a class="btn btn-large btn-outline" href="{{ url_for('console') }}">Try the API</a>
+        {% if me %}
+        <a class="btn btn-large btn-outline" href="{{ url_for('profiles.me') }}">My Profile</a>
+        {% else %}
+        <a class="btn btn-large btn-outline" href="{{ url_for('accounts.register') }}">Offer a Skill</a>
+        {% endif %}
       </div>
     </div>
     <img class="hero-art" src="{{ url_for('static', filename='img/sharing-knowledge.svg') }}" alt="Two people looking at notes together" width="560" height="420">
@@ -45,7 +49,7 @@
     {% for c in people %}
     {% set parts = c.full_name.split() %}
     {% set offers = c.offers.split('|') %}
-    <div class="person-card">
+    <a class="person-card" href="{{ url_for('profiles.public_profile', uid=c.user_id) }}">
       <div class="person-head">
         {{ avatar(c.full_name, c.profile_image_url, c.user_id, 'xl') }}
         <div>
@@ -59,7 +63,7 @@
         {% for name in offers[1:] %}<span class="tag tag-offer">{{ name }}</span>{% endfor %}
       </div>
       {% if c.bio %}<p class="person-bio">{{ c.bio }}</p>{% endif %}
-    </div>
+    </a>
     {% endfor %}
   </div>
   {% if page > 1 or more %}

@@ -3,20 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Skill Exchange{% endblock %} | Skill Exchange</title>
+<title>{% block title %}Swapademy{% endblock %} | Swapademy</title>
+<link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="{{ url_for('index') }}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3"/><path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4"/><path d="M5 21h14"/></svg>
-      <span>Skill Exchange</span>
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 4H9a4 4 0 0 0 0 8h6a4 4 0 0 1 0 8H6"/><path d="m15.5 1.5 2.5 2.5-2.5 2.5"/><path d="m8.5 17.5-2.5 2.5 2.5 2.5"/></svg></span>
+      <span class="brand-name">Swapademy</span>
     </a>
+    {% set ep = request.endpoint or '' %}
+    {% set admin_pages = ('admin.dashboard', 'admin.reports_page', 'admin.report_page', 'admin.settings_page', 'discovery.admin_skills_page', 'accounts.token_audit') %}
     <nav class="mainnav" aria-label="Main">
-      <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}">Home</a>
+      <a href="{{ url_for('index') }}" class="{{ 'active' if ep == 'index' }}">Home</a>
       <a href="{{ url_for('index') }}#browse">Browse</a>
+      <a href="{{ url_for('discovery.search_page') }}" class="{{ 'active' if ep == 'discovery.search_page' }}">Discover</a>
+      <a href="{{ url_for('discovery.for_you_page') }}" class="{{ 'active' if ep == 'discovery.for_you_page' }}">For you</a>
+      {% if me %}
+      <a href="{{ url_for('messaging.inbox_page') }}" class="{{ 'active' if ep in ('messaging.inbox_page', 'messaging.chat_page', 'messaging.new_chat_page') }}">Messages</a>
+      <a href="{{ url_for('messaging.exchanges_page') }}" class="{{ 'active' if ep == 'messaging.exchanges_page' }}">Exchanges</a>
+      <a href="{{ url_for('profiles.reviews') }}" class="{{ 'active' if ep == 'profiles.reviews' }}">Reviews</a>
+      <a href="{{ url_for('accounts.contacts') }}" class="{{ 'active' if ep == 'accounts.contacts' }}">Contacts</a>
+      <a href="{{ url_for('profiles.reports') }}" class="{{ 'active' if ep == 'profiles.reports' }}">Reports</a>
+      {% if me.role == 'ADMIN' %}<a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if ep in admin_pages }}">Admin</a>{% endif %}
+      {% endif %}
     </nav>
+    <div class="account">
+      {% if me %}
+      <details class="menu">
+        <summary aria-label="Account menu">{{ avatar(me.full_name, me.profile_image_url, me.user_id, 'sm') }}</summary>
+        <div class="menu-panel">
+          <p class="menu-who"><strong>{{ me.full_name }}</strong><span>@{{ me.username }}</span></p>
+          <a href="{{ url_for('profiles.me') }}">My profile</a>
+          <a href="{{ url_for('profiles.edit_profile') }}">Edit profile</a>
+          <a href="{{ url_for('discovery.my_skills_page') }}">My skills</a>
+          <a href="{{ url_for('admin.ranking_page') }}">My ranking</a>
+          <a href="{{ url_for('accounts.account') }}">Account settings</a>
+          {% if me.role == 'ADMIN' %}
+          <p class="menu-group">Admin</p>
+          <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+          <a href="{{ url_for('admin.reports_page') }}">Reports to review</a>
+          <a href="{{ url_for('admin.settings_page') }}">Search settings</a>
+          <a href="{{ url_for('discovery.admin_skills_page') }}">Skill catalog</a>
+          <a href="{{ url_for('accounts.token_audit') }}">Link audit</a>
+          {% endif %}
+          <form method="post" action="{{ url_for('accounts.logout') }}" class="menu-signout"><button type="submit">Sign out</button></form>
+        </div>
+      </details>
+      {% else %}
+      <a class="link-quiet" href="{{ url_for('accounts.login') }}">Sign in</a>
+      <a class="btn btn-small" href="{{ url_for('accounts.register') }}">Join</a>
+      {% endif %}
+    </div>
   </div>
 </header>
 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -27,7 +67,7 @@
   {% block content %}{% endblock %}
 </main>
 <footer class="footer">
-  <p>Skill Exchange Platform, built for BBF 302E by Our Skills Are Based</p>
+  <p>Swapademy, built for BBF 302E by Our Skills Are Based</p>
   <a href="{{ url_for('console') }}">API console</a>
 </footer>
 {% block scripts %}{% endblock %}

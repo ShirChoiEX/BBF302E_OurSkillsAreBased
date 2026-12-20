@@ -5,10 +5,11 @@ UPDATE UserProfile SET bio = 'I offer weekly peer learning sessions at the libra
 SELECT review_id, rating, comment FROM Review WHERE review_id = 1;
 UPDATE Review SET comment = 'Useful exercises and clear explanations.' WHERE review_id = 1;
 -- Q-03: completed exchanges of user 3, the skills swapped, and whether user 3 reviewed each one
+-- (ExchangeRequestUsers is the view that gives the two users of each request)
 SELECT e.request_id, e.completed_at, other.full_name AS partner,
        my_skill.skill_name AS my_skill, their_skill.skill_name AS their_skill,
        r.review_id IS NOT NULL AS reviewed
-FROM ExchangeRequest e
+FROM ExchangeRequestUsers e
 JOIN `User` other ON other.user_id = IF(e.requester_id = 3, e.recipient_id, e.requester_id)
 JOIN UserSkill mine ON mine.user_skill_id = IF(e.requester_id = 3, e.requester_skill_id, e.recipient_skill_id)
 JOIN Skill my_skill ON my_skill.skill_id = mine.skill_id
@@ -22,7 +23,7 @@ ORDER BY e.completed_at DESC;
 SELECT u.user_id, u.username, u.full_name, p.bio,
        COUNT(r.review_id) AS review_count,
        ROUND(AVG(r.rating), 1) AS average_rating,
-       (SELECT COUNT(*) FROM ExchangeRequest e
+       (SELECT COUNT(*) FROM ExchangeRequestUsers e
          WHERE e.status = 'COMPLETED' AND u.user_id IN (e.requester_id, e.recipient_id)) AS completed
 FROM `User` u
 JOIN UserProfile p ON p.user_id = u.user_id
