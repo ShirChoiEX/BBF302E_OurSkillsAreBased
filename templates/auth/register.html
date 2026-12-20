@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Create an account{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Create an account</h1>
+  <p class="lead">We will email you a link to confirm your address before you can sign in.</p>
+  <form method="post" class="form">
+    <label>Full name<input name="full_name" value="{{ form.full_name }}" autocomplete="name" required maxlength="100"></label>
+    <label>Username<input name="username" value="{{ form.username }}" autocomplete="username" required minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]{3,50}">
+      <small>Letters, numbers, dots, dashes or underscores.</small></label>
+    <label>Email<input name="email" type="email" value="{{ form.email }}" autocomplete="email" required maxlength="254"></label>
+    <div class="form-row">
+      <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+      <label>Repeat password<input name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+    </div>
+    <small>At least 8 characters.</small>
+    <button class="btn btn-wide" type="submit">Create account</button>
+  </form>
+  <p class="form-links"><a href="{{ url_for('accounts.login') }}">I already have an account</a></p>
+</section>
+{% endblock %}

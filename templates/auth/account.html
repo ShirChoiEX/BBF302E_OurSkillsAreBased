@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Account settings{% endblock %}
+{% block page_class %}medium{% endblock %}
+{% block content %}
+<h1 class="page-title">Account settings</h1>
+<p class="lead">Signed in as <strong>{{ me.username }}</strong> with {{ me.email }}.</p>
+
+<section class="panel settings">
+  <div class="settings-intro">
+    <h2>Password</h2>
+    <p>Changing it signs out your other devices.</p>
+  </div>
+  <form method="post" action="{{ url_for('accounts.change_password') }}" class="form">
+    <label>Current password<input name="current" type="password" autocomplete="current-password" required maxlength="100"></label>
+    <div class="form-row">
+      <label>New password<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+      <label>Repeat new password<input name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+    </div>
+    <button class="btn" type="submit">Change password</button>
+  </form>
+</section>
+
+<section class="panel settings">
+  <div class="settings-intro">
+    <h2>Login email</h2>
+    <p>We send a link to the new address. The change happens when you open it.</p>
+  </div>
+  <form method="post" action="{{ url_for('accounts.change_email') }}" class="form">
+    <label>New email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+    <label>Current password<input name="password" type="password" autocomplete="current-password" required maxlength="100"></label>
+    <button class="btn" type="submit">Send confirmation link</button>
+  </form>
+</section>
+
+<section class="panel settings danger-zone">
+  <div class="settings-intro">
+    <h2>Delete account</h2>
+    <p>Your profile and skills disappear from search. Past messages and reviews stay, shown as "Deleted user". This cannot be undone.</p>
+  </div>
+  <form method="post" action="{{ url_for('profiles.delete_account') }}" class="form" onsubmit="return confirm('Delete your account for good?')">
+    <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="100"></label>
+    <button class="btn btn-danger" type="submit">Delete my account</button>
+  </form>
+</section>
+{% endblock %}

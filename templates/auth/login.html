@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Sign in{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Sign in</h1>
+  <p class="lead">Use your username or email.</p>
+  {% if pending_email %}
+  <form method="post" action="{{ url_for('accounts.resend') }}" class="inline-callout">
+    <input type="hidden" name="email" value="{{ pending_email }}">
+    <span>Your email is not confirmed yet.</span>
+    <button class="btn btn-small" type="submit">Send a new link</button>
+  </form>
+  {% endif %}
+  <form method="post" class="form">
+    <label>Username or email<input name="identifier" value="{{ identifier }}" autocomplete="username" required maxlength="254" autofocus></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="100"></label>
+    <button class="btn btn-wide" type="submit">Sign in</button>
+  </form>
+  <p class="form-links"><a href="{{ url_for('accounts.forgot') }}">Forgot your password?</a><a href="{{ url_for('accounts.register') }}">Create an account</a></p>
+</section>
+{% endblock %}

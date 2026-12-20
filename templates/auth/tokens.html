@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Link audit{% endblock %}
+{% block content %}
+{% include 'admin/_nav.html' %}
+<h1 class="page-title">Email link audit</h1>
+<p class="lead">Accounts with confirmation, password reset or email change links that are still waiting to be used or have expired unused.</p>
+
+<div class="toolbar">
+  <form method="get" class="filters">
+    <label>Link type
+      <select name="purpose">
+        <option value="" {{ 'selected' if not purpose }}>All types</option>
+        <option value="VERIFY_EMAIL" {{ 'selected' if purpose == 'VERIFY_EMAIL' }}>Email confirmation</option>
+        <option value="RESET_PASSWORD" {{ 'selected' if purpose == 'RESET_PASSWORD' }}>Password reset</option>
+        <option value="CHANGE_EMAIL" {{ 'selected' if purpose == 'CHANGE_EMAIL' }}>Email change</option>
+      </select>
+    </label>
+    <label>Created in the last
+      <select name="days">
+        {% for d, label in [(7, '7 days'), (30, '30 days'), (365, 'year'), (3650, '10 years')] %}
+        <option value="{{ d }}" {{ 'selected' if days == d }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-ghost btn-small" type="submit">Apply</button>
+  </form>
+  <form method="post" action="{{ url_for('accounts.token_cleanup') }}" onsubmit="return confirm('Remove every expired link that was never used?')">
+    <button class="btn btn-small" type="submit">Remove expired links</button>
+  </form>
+</div>
+
+{% if rows %}
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>Account</th><th>Status</th><th class="num">Links</th><th class="num">Waiting</th><th class="num">Expired unused</th><th>Last created</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><strong>{{ r.username }}</strong></td>
+    <td><span class="status status-{{ r.status|lower }}">{{ r.status|capitalize }}</span></td>
+    <td class="num">{{ r.tokens }}</td>
+    <td class="num">{{ r.waiting }}</td>
+    <td class="num {{ 'warn' if r.expired }}">{{ r.expired }}</td>
+    <td>{{ r.last_created.strftime('%d %b %Y, %H:%M') }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<section class="panel empty"><h2>Nothing to review</h2><p>No waiting or expired links match these filters.</p></section>
+{% endif %}
+{% endblock %}

@@ -1060,10 +1060,11 @@ class Generator:
                                   c.init.id if c.init else None, d(c.created)) for c in self.convs])
         rows['Message'] = (['message_id', 'conversation_id', 'sender_id', 'message_text', 'sent_at', 'read_at'],
                            [(m.id, m.conv.id, m.sender.id, m.text, d(m.sent), d(m.read)) for m in self.messages])
-        rows['ExchangeRequest'] = (['request_id', 'conversation_id', 'requester_id', 'recipient_id',
+        # Requester, recipient and conversation follow from the two listings (BCNF), so they are not written.
+        rows['ExchangeRequest'] = (['request_id',
                                     'requester_skill_id', 'recipient_skill_id', 'status', 'note', 'created_at',
                                     'responded_at', 'completed_at'],
-                                   [(r.id, r.conv.id, r.requester.id, r.recipient.id, r.rq_listing.id,
+                                   [(r.id, r.rq_listing.id,
                                      r.rc_listing.id, r.status, r.note, d(r.created), d(r.responded),
                                      d(r.completed)) for r in self.requests])
         consents = []

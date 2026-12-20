@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Choose a new password{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Choose a new password</h1>
+  <p class="lead">After saving, every device signed in to your account is signed out.</p>
+  <form method="post" class="form">
+    <label>New password<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" autofocus></label>
+    <label>Repeat new password<input name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+    <button class="btn btn-wide" type="submit">Save new password</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import avatar %}
+{% block title %}Contact sharing{% endblock %}
+{% block page_class %}medium{% endblock %}
+{% block content %}
+<h1 class="page-title">Contact sharing</h1>
+<p class="lead">For accepted exchanges you can share your contact email and phone. Details appear only while you <em>both</em> agree, and either of you can stop at any time.</p>
+
+{% if not exchanges %}
+<section class="panel empty">
+  <h2>No accepted exchanges yet</h2>
+  <p>When someone accepts an exchange with you, it shows up here so you can swap contact details.</p>
+</section>
+{% endif %}
+
+<ul class="list">
+{% for e in exchanges %}
+  {% set mine = e.requester_skill if e.requester_id == me.user_id else e.recipient_skill %}
+  {% set theirs = e.recipient_skill if e.requester_id == me.user_id else e.requester_skill %}
+  {% set info = details.get(e.request_id) %}
+  <li class="list-item">
+    <div class="who">
+      {{ avatar(e.partner_name, e.partner_image, e.partner_id) }}
+      <div>
+        <a class="who-name" href="{{ url_for('profiles.public_profile', uid=e.partner_id) }}">{{ e.partner_name }}</a>
+        <div class="swap-line"><span class="tag tag-offer">You teach {{ mine }}</span><span class="swap-icon" aria-label="in exchange for">⇄</span><span class="tag tag-learn">You learn {{ theirs }}</span></div>
+      </div>
+      <span class="status status-{{ e.status|lower }}">{{ e.status|capitalize }}</span>
+    </div>
+
+    {% if info %}
+    <div class="contact-box">
+      <p class="contact-title">Shared with each other</p>
+      {% if info.contact_email or info.contact_phone %}
+      <p>{% if info.contact_email %}<a href="mailto:{{ info.contact_email }}">{{ info.contact_email }}</a>{% endif %}
+         {% if info.contact_phone %}<span class="phone">{{ info.contact_phone }}</span>{% endif %}</p>
+      {% else %}
+      <p class="muted">They have not added contact details to their profile yet.</p>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="consent-state">
+      {% if e.i_share and not e.they_share %}You are sharing. Waiting for {{ e.partner_name.split(' ')[0] }} to agree.
+      {% elif e.they_share and not e.i_share %}{{ e.partner_name.split(' ')[0] }} wants to share. Agree to see each other's details.
+      {% else %}Neither of you is sharing contact details.{% endif %}
+    </p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('accounts.set_consent', rid=e.request_id) }}">
+      {% if e.i_share %}
+      <input type="hidden" name="action" value="stop"><button class="btn btn-ghost btn-small" type="submit">Stop sharing my details</button>
+      {% else %}
+      <input type="hidden" name="action" value="share"><button class="btn btn-small" type="submit">Share my details</button>
+      {% endif %}
+    </form>
+  </li>
+{% endfor %}
+</ul>
+{% endblock %}
