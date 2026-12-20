@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar %}
+{% block title %}Message {{ member.full_name }}{% endblock %}
+{% block page_class %}medium{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('messaging.inbox_page') }}">All messages</a>
+
+<div class="chat-head">
+  {{ avatar(member.full_name, None, member.user_id) }}
+  <div>
+    <h1 class="page-title">Message <a href="{{ url_for('profiles.public_profile', uid=member.user_id) }}">{{ member.full_name }}</a></h1>
+    <p class="muted">@{{ member.username }}</p>
+  </div>
+</div>
+
+{% if existing %}
+<p class="inline-callout" role="status">
+  <span>You already have a chat with {{ member.full_name }}. Your message will be added to it.</span>
+  <a class="btn btn-small" href="{{ url_for('messaging.chat_page', cid=existing) }}#latest">Open the chat</a>
+</p>
+{% endif %}
+
+<section class="panel">
+  <form method="post" action="{{ url_for('messaging.new_chat_send') }}" class="form">
+    <input type="hidden" name="user_id" value="{{ member.user_id }}">
+    {% if offers %}
+    <fieldset class="msg-offers">
+      <legend>Which of {{ member.full_name }}’s skills is this about?</legend>
+      {% for o in offers %}
+      <label class="msg-offer">
+        <input type="radio" name="listing_id" value="{{ o.user_skill_id }}"{% if o.user_skill_id == chosen %} checked{% endif %}>
+        <span class="tag tag-offer">{{ o.skill_name }}</span>{% if o.proficiency %}<span class="muted">{{ o.proficiency|lower }}</span>{% endif %}
+      </label>
+      {% endfor %}
+      <label class="msg-offer">
+        <input type="radio" name="listing_id" value=""{% if not chosen %} checked{% endif %}> Just chat, no specific skill
+      </label>
+    </fieldset>
+    {% else %}
+    <p class="muted">{{ member.full_name }} has no active skill offers right now. You can still send a message.</p>
+    {% endif %}
+    <label for="first-message">Your message
+      <textarea id="first-message" name="message_text" rows="4" maxlength="{{ max_message }}" required
+                placeholder="Introduce yourself and say what you could offer in return."></textarea>
+      <small>Up to {{ max_message }} characters.</small>
+    </label>
+    <button class="btn" type="submit">Send message</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "messaging/_macros.html" import when, pager %}
+{% from "macros.html" import avatar %}
+{% block title %}Messages{% endblock %}
+{% block page_class %}medium{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Messages</h1>
+    <p class="lead">Chat with other members and agree on a skill exchange.</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('messaging.exchanges_page') }}">Exchange requests</a>
+</div>
+
+<form method="get" action="{{ url_for('messaging.inbox_page') }}" role="search" class="msg-search">
+  <label class="search-field">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+    <input id="msg-search" name="q" value="{{ term }}" maxlength="100" placeholder="Search your messages" aria-label="Search your messages">
+  </label>
+  <button class="btn" type="submit">Search</button>
+  {% if term %}<a class="link-quiet" href="{{ url_for('messaging.inbox_page') }}">Clear</a>{% endif %}
+</form>
+
+{% if results is not none %}
+<section aria-labelledby="results-heading">
+  <h2 id="results-heading" class="section-title">Messages containing “{{ term }}” <span class="count">{{ results|length }}</span></h2>
+  <ul class="list">
+  {% for m in results %}
+    <li class="list-item">
+      <div class="msg-row">
+        <a class="who-name" href="{{ url_for('messaging.chat_page', cid=m.conversation_id, q=term) }}">Chat with {{ m.other_username }}</a>
+        <small class="muted">{{ 'You' if m.sender_id == g.user.user_id else m.other_username }}, {{ when(m.sent_at) }}</small>
+      </div>
+      <p class="msg-preview">{{ m.message_text|truncate(200) }}</p>
+    </li>
+  {% else %}
+    <li class="list-item muted">No messages contain “{{ term }}”.</li>
+  {% endfor %}
+  </ul>
+  {% if results|length == 50 %}<p class="muted"><small>Showing the 50 most recent matches. Add more words to narrow the search.</small></p>{% endif %}
+</section>
+{% endif %}
+
+<section aria-labelledby="chats-heading">
+  <h2 id="chats-heading" class="section-title">Conversations</h2>
+  <ul class="list">
+  {% for c in chats %}
+    {% set name = c.other_name if c.other_status != 'DELETED' else 'Deleted user' %}
+    <li class="list-item msg-chat {{ 'msg-unread' if c.unread_count }}">
+      {{ avatar(name, None, c.other_user_id) }}
+      <a class="msg-chat-body" href="{{ url_for('messaging.chat_page', cid=c.conversation_id) }}#latest">
+        <span class="msg-row"><strong>{{ name }}</strong> <span class="muted">@{{ c.other_username }}</span></span>
+        <span class="msg-preview">{{ c.last_message|truncate(140) if c.last_message else 'No messages yet.' }}</span>
+      </a>
+      <span class="msg-side">
+        <small>{{ when(c.last_message_at or c.created_at) }}</small>
+        {% if c.unread_count %}<span class="msg-count">{{ c.unread_count }} new</span>{% endif %}
+      </span>
+    </li>
+  {% else %}
+    <li class="list-item muted">No conversations yet. Start one below, or from a member’s profile.</li>
+  {% endfor %}
+  </ul>
+  {{ pager(page, pages, 'messaging.inbox_page') }}
+</section>
+
+<section class="panel settings msg-start" aria-labelledby="start-heading">
+  <div class="settings-intro">
+    <h2 id="start-heading">Start a conversation</h2>
+    <p>Next, choose which of their skills the chat is about and write your first message.</p>
+  </div>
+  <form method="get" action="{{ url_for('messaging.new_chat_page') }}" class="form">
+    <label for="msg-username">Member’s username<input id="msg-username" name="username" required maxlength="50" value="{{ start_with }}" autocomplete="off"></label>
+    <button class="btn" type="submit">Continue</button>
+  </form>
+</section>
+{% endblock %}

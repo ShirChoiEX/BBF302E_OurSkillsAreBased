@@ -1,0 +1,38 @@
+{% macro when(value) -%}
+  {%- if value %}<time datetime="{{ value.isoformat() }}">{{ value.strftime('%d %b %Y, %H:%M') }}</time>{% endif -%}
+{%- endmacro %}
+
+{% macro pager(page, pages, endpoint) -%}
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if page > 1 %}<a class="btn btn-ghost btn-small" href="{{ url_for(endpoint, page=page - 1, **kwargs) }}">Newer</a>{% else %}<span></span>{% endif %}
+    <span class="muted">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-ghost btn-small" href="{{ url_for(endpoint, page=page + 1, **kwargs) }}">Older</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+  <span class="status status-{{ status|lower }}">{{ {'PENDING': 'Pending', 'ACCEPTED': 'Accepted', 'REJECTED': 'Declined', 'COMPLETED': 'Completed', 'CANCELED': 'Canceled'}[status] }}</span>
+{%- endmacro %}
+
+{% macro actions(deal, next) -%}
+  {% set labels = {'ACCEPTED': 'Accept', 'REJECTED': 'Decline', 'CANCELED': 'Cancel request', 'COMPLETED': 'Mark completed'} %}
+  {% set styles = {'ACCEPTED': 'btn', 'REJECTED': 'btn btn-ghost', 'CANCELED': 'btn btn-danger-ghost', 'COMPLETED': 'btn'} %}
+  <div class="msg-actions">
+  {% for target in deal.actions %}
+  <form method="post" action="{{ url_for('messaging.exchange_status_page', rid=deal.request_id) }}">
+    <input type="hidden" name="status" value="{{ target }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="{{ styles[target] }} btn-small" type="submit">{{ labels[target] }}</button>
+  </form>
+  {% endfor %}
+  {# Only the requester of a PENDING request can cancel it, and only they can delete it. #}
+  {% if deal.status == 'PENDING' and 'CANCELED' in deal.actions %}
+  <form method="post" action="{{ url_for('messaging.exchange_delete_page', rid=deal.request_id) }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-danger-ghost btn-small" type="submit">Delete request</button>
+  </form>
+  {% endif %}
+  </div>
+{%- endmacro %}

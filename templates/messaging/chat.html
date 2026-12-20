@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "messaging/_macros.html" import when, status_badge, actions %}
+{% from "macros.html" import avatar %}
+{% block title %}Chat with {{ other_label }}{% endblock %}
+{% block page_class %}medium{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('messaging.inbox_page') }}">All messages</a>
+
+<div class="chat-head">
+  {{ avatar(other_label, None, other.user_id) }}
+  <div>
+    <h1 class="page-title">
+      {% if other.status == 'ACTIVE' %}<a href="{{ url_for('profiles.public_profile', uid=other.user_id) }}">{{ other_label }}</a>{% else %}{{ other_label }}{% endif %}
+    </h1>
+    <p class="muted">@{{ other.username }}</p>
+  </div>
+  <a class="btn btn-ghost btn-small" href="#exchanges">Exchange requests</a>
+</div>
+
+{% if origin %}
+<p class="msg-origin">Started from {{ 'your' if origin.user_id == g.user.user_id else origin.username ~ '’s' }} <strong>{{ origin.skill_name }}</strong> offer.</p>
+{% endif %}
+{% if other.status != 'ACTIVE' %}
+<p class="inline-callout" role="status">This member’s account is not active, so you cannot send new messages or exchange requests here.</p>
+{% endif %}
+
+<form method="get" action="{{ url_for('messaging.chat_page', cid=chat.conversation_id) }}" role="search" class="msg-search">
+  <label class="search-field">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+    <input id="chat-search" name="q" value="{{ term }}" maxlength="100" placeholder="Search this chat" aria-label="Search this chat">
+  </label>
+  <button class="btn btn-ghost" type="submit">Search</button>
+  {% if term %}<a class="link-quiet" href="{{ url_for('messaging.chat_page', cid=chat.conversation_id) }}">Show all</a>{% endif %}
+</form>
+
+<section class="panel chat-panel" aria-labelledby="thread-heading">
+  <h2 id="thread-heading" class="sr-only">{{ 'Messages containing “' ~ term ~ '”' if term else 'Messages' }}</h2>
+  <div class="msg-thread">
+    {% if older %}
+    <a class="msg-more" href="{{ url_for('messaging.chat_page', cid=chat.conversation_id, before_id=older, q=term or None) }}">Show earlier messages</a>
+    {% endif %}
+    {% for m in messages %}
+      {% set mine = m.sender_id == g.user.user_id %}
+      <div class="msg-bubble {{ 'msg-mine' if mine }}"{% if loop.last %} id="latest"{% endif %}>
+        <p class="msg-text">{{ m.message_text }}</p>
+        <span class="msg-meta">{{ 'You' if mine else other_label }}, {{ when(m.sent_at) }}{% if mine %}, {{ 'read ' ~ m.read_at.strftime('%H:%M') if m.read_at else 'not read yet' }}{% endif %}</span>
+      </div>
+    {% else %}
+      <p class="msg-empty">{{ 'No messages in this chat contain “' ~ term ~ '”.' if term else 'No messages yet. Say hello below.' }}</p>
+    {% endfor %}
+    {% if paged %}<a class="msg-more" href="{{ url_for('messaging.chat_page', cid=chat.conversation_id, q=term or None) }}#latest">Jump to latest messages</a>{% endif %}
+  </div>
+  {% if other.status == 'ACTIVE' %}
+  <form method="post" action="{{ url_for('messaging.send_page', cid=chat.conversation_id) }}" class="msg-composer">
+    <label for="message-text" class="sr-only">Message</label>
+    <textarea id="message-text" name="message_text" rows="2" maxlength="{{ max_message }}" required placeholder="Write a message (up to {{ max_message }} characters)"></textarea>
+    <button class="btn" type="submit">Send</button>
+  </form>
+  {% endif %}
+</section>
+
+<section aria-labelledby="exchanges-heading" id="exchanges" class="msg-exchanges">
+  <h2 id="exchanges-heading" class="section-title">Exchange requests in this chat</h2>
+  {% if exchanges %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>You teach</th><th>You learn</th><th>Status</th><th>Proposed</th><th></th></tr></thead>
+    <tbody>
+    {% for e in exchanges %}
+      {% set i_requested = e.requester_id == g.user.user_id %}
+      <tr>
+        <td><span class="tag tag-offer">{{ e.requester_skill if i_requested else e.recipient_skill }}</span></td>
+        <td><span class="tag tag-learn">{{ e.recipient_skill if i_requested else e.requester_skill }}</span></td>
+        <td>{{ status_badge(e.status) }}<small>{{ 'You proposed' if i_requested else other_label ~ ' proposed' }}</small></td>
+        <td>{{ when(e.created_at) }}{% if e.note %}<small>“{{ e.note|truncate(120) }}”</small>{% endif %}</td>
+        <td>{{ actions(e, url_for('messaging.chat_page', cid=chat.conversation_id) ~ '#exchanges') }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="panel empty"><p>No exchange requests yet.</p></div>
+  {% endif %}
+
+  {% if other.status == 'ACTIVE' %}
+  <section class="panel settings msg-propose">
+    <div class="settings-intro">
+      <h2>Propose an exchange</h2>
+      <p>Pick one skill you teach and one skill {{ other_label }} teaches.</p>
+    </div>
+    {% if not my_offers %}
+    <p class="muted">Add a skill you offer to your profile before proposing an exchange.</p>
+    {% elif not their_offers %}
+    <p class="muted">{{ other_label }} has no active skill offers right now.</p>
+    {% else %}
+    <form method="post" action="{{ url_for('messaging.propose_page', cid=chat.conversation_id) }}" class="form">
+      <div class="form-row">
+        <label for="requester-skill">You teach
+          <select id="requester-skill" name="requester_skill_id" required>
+            {% for o in my_offers %}<option value="{{ o.user_skill_id }}">{{ o.skill_name }}{% if o.proficiency %} ({{ o.proficiency|lower }}){% endif %}</option>{% endfor %}
+          </select>
+        </label>
+        <label for="recipient-skill">{{ other_label }} teaches
+          <select id="recipient-skill" name="recipient_skill_id" required>
+            {% for o in their_offers %}<option value="{{ o.user_skill_id }}"{% if o.user_skill_id == chat.initiated_from_user_skill_id %} selected{% endif %}>{{ o.skill_name }}{% if o.proficiency %} ({{ o.proficiency|lower }}){% endif %}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <label for="exchange-note">Note (optional)
+        <textarea id="exchange-note" name="note" rows="2" maxlength="{{ max_message }}" placeholder="For example: two one-hour sessions on weekends"></textarea>
+      </label>
+      <button class="btn" type="submit">Send exchange request</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
