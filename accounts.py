@@ -355,6 +355,9 @@ def confirm_email(token):
 @page_login_required
 def contacts():
     uid = g.user['user_id']
+    # Query 1: my accepted or completed exchanges, one card each.
+    # For each one: who my partner is, what we each teach, and if each of us is sharing.
+    # Sharing: 1 = yes, 0 = stopped, NULL = never shared.
     exchanges = query('''
         SELECT e.request_id, e.status, e.requester_id,
                u.user_id AS partner_id, u.full_name AS partner_name, pp.profile_image_url AS partner_image,
@@ -372,6 +375,9 @@ def contacts():
         JOIN Skill s2 ON s2.skill_id = l2.skill_id
         WHERE %s IN (e.requester_id, e.recipient_id) AND e.status IN ('ACCEPTED', 'COMPLETED')
         ORDER BY e.created_at DESC''', (uid, uid, uid))
+
+    # Query 2 (Q-02): the partner's contact email and phone, only for exchanges
+    # where both consent rows are active (HAVING count = 2). Otherwise nothing is returned.
     shared = query('''
         SELECT e.request_id, p.contact_email, p.contact_phone
         FROM ExchangeRequestUsers e
