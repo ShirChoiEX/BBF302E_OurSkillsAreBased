@@ -1,7 +1,6 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import avatar %}
 {% block title %}Swap skills, grow together{% endblock %}
-{# Home page. The top part (hero) with the two big buttons. #}
 {% block hero %}
 <section class="hero">
   <div class="hero-inner">
@@ -25,7 +24,7 @@
 {% block content %}
 <section id="browse" class="browse">
   <h2 class="browse-title">Browse Skills</h2>
-  {# Q-11 search form: search word, skill filter and sort. It uses GET, so the choices stay in the address. #}
+  {# Q-11: search, skill filter, sort #}
   <form class="browse-form" method="get" action="{{ url_for('index') }}#browse">
     <label class="search-field">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
@@ -46,11 +45,10 @@
     <button class="sr-only" type="submit">Search</button>
   </form>
 
-  {# Member cards from Q-11, 9 per page. #}
+  {# member cards, 9 per page #}
   {% if people %}
   <div class="cards">
     {% for c in people %}
-    {# Show the first name and the first letter of the last name. #}
     {% set parts = c.full_name.split() %}
     {% set offers = c.offers.split('|') %}
     <a class="person-card" href="{{ url_for('profiles.public_profile', uid=c.user_id) }}">
@@ -70,7 +68,6 @@
     </a>
     {% endfor %}
   </div>
-  {# Previous and Next keep the same search, skill and sort. #}
   {% if page > 1 or more %}
   <nav class="pager" aria-label="More members">
     {% if page > 1 %}<a class="btn btn-ghost btn-small" href="{{ url_for('index', q=q, skill=skill or None, sort=sort, page=page - 1) }}#browse">Previous</a>{% else %}<span></span>{% endif %}
@@ -79,7 +76,6 @@
   </nav>
   {% endif %}
   {% else %}
-  {# Nobody matches the search. #}
   <div class="panel empty">
     <h2>No one offers that yet</h2>
     <p>Try another skill, or <a href="{{ url_for('index') }}#browse">clear the search</a>.</p>

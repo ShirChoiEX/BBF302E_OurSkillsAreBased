@@ -131,11 +131,8 @@ def health():
     return jsonify(query('SELECT DATABASE() AS database_name, COUNT(*) AS user_count FROM `User`', one=True))
 
 
-# Emina: home page (Q-11). The two sort options of the member list.
 BROWSE_SORTS = {'newest': 'newest DESC', 'rating': 'rating IS NULL, rating DESC, newest DESC'}
-# Q-11: active members with the skills they teach (GROUP_CONCAT), what they want to learn
-# and their average rating (subqueries). The skill filter uses IN (subquery),
-# and HAVING filters by the search word after the rows are grouped.
+# Q-11: home page member list
 BROWSE_PEOPLE = '''
     SELECT u.user_id, u.full_name, p.bio, p.profile_image_url,
            GROUP_CONCAT(s.skill_name ORDER BY s.skill_name SEPARATOR '|') AS offers,
@@ -154,15 +151,13 @@ BROWSE_PEOPLE = '''
     HAVING %s = '' OR offers LIKE %s OR u.full_name LIKE %s OR p.bio LIKE %s'''
 
 
-# Emina: the home page. Runs Q-11 and the skill list for the dropdown.
+# home page
 @app.get('/')
 def index():
-    # Skills for the dropdown, with how many active members offer each one.
     rows = query('''SELECT s.skill_id,s.skill_name,s.category,COUNT(us.user_skill_id) AS offer_count
         FROM Skill s LEFT JOIN (UserSkill us JOIN `User` u ON u.user_id=us.user_id AND u.status='ACTIVE')
         ON us.skill_id=s.skill_id AND us.skill_type='OFFER' AND us.is_active=TRUE
         WHERE s.is_active=TRUE GROUP BY s.skill_id ORDER BY s.category,s.skill_name''')
-    # Read the search word, skill, sort and page. Strange values fall back to safe defaults.
     q = request.args.get('q', '').strip()[:100]
     skill = request.args.get('skill', '')
     skill = int(skill) if skill.isdigit() and len(skill) < 10 else 0
@@ -170,9 +165,7 @@ def index():
     sort = sort if sort in BROWSE_SORTS else 'newest'
     number = request.args.get('page', '1')
     number = int(number) if number.isdigit() and 0 < int(number) < 1000 else 1
-    # %word% finds the word anywhere in the text.
     like = '%' + q + '%'
-    # Ask for 10 rows but show 9: a 10th row only tells us there is a next page.
     people = query(BROWSE_PEOPLE + ' ORDER BY ' + BROWSE_SORTS[sort] + ' LIMIT 10 OFFSET %s',
                    (skill, skill, q, like, like, like, (number - 1) * 9))
     return render_template('index.html', skills=rows, people=people[:9], more=len(people) > 9,
@@ -229,7 +222,7 @@ def skills():
         ('%' + keyword + '%',)))
 
 
-# Emina: JSON API version of the public profile (FR-07).
+# API: public profile
 @app.get('/api/users/<int:uid>')
 def public_profile(uid):
     profile = query('''SELECT u.user_id,u.username,u.full_name,p.bio,p.profile_image_url,
@@ -248,7 +241,7 @@ def public_profile(uid):
     return jsonify(profile)
 
 
-# Emina: JSON API to read or edit my own profile (FR-06).
+# API: own profile
 @app.route('/api/me/profile', methods=['GET', 'PATCH'])
 @login_required
 def own_profile():
@@ -379,7 +372,7 @@ def ranking():
     return jsonify(row)
 
 
-# Emina: JSON API to delete my account (FR-08). Uses the same close_account() as the page.
+# API: delete account
 @app.delete('/api/me')
 @login_required
 def delete_account():
@@ -414,7 +407,7 @@ def consent(rid):
     return jsonify(consents=records, mutual_consent=mutual, contacts=contacts)
 
 
-# Emina: JSON API to write a review (FR-09). Only for COMPLETED exchanges (409 otherwise).
+# API: write review
 @app.post('/api/exchanges/<int:rid>/reviews')
 @login_required
 def create_review(rid):
@@ -432,7 +425,7 @@ def create_review(rid):
     return jsonify(review_id=review_id), 201
 
 
-# Emina: JSON API to edit or delete my review (FR-09). Only the reviewer may do it (403).
+# API: edit or delete review
 @app.route('/api/reviews/<int:review_id>', methods=['PATCH', 'DELETE'])
 @login_required
 def edit_review(review_id):
@@ -453,7 +446,7 @@ def edit_review(review_id):
     return jsonify(message='Review updated.')
 
 
-# Emina: JSON API to list my reports or send a new one (FR-10).
+# API: reports
 @app.route('/api/reports', methods=['GET', 'POST'])
 @login_required
 def reports():

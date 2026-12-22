@@ -6,7 +6,7 @@
 <h1 class="page-title">Reviews</h1>
 <p class="lead">You can review each completed exchange once. Your review shows on your partner's profile.</p>
 
-{# FR-09 and Q-03: completed exchanges I have not reviewed yet. #}
+{# Q-03: waiting for review #}
 <h2 class="section-title">Waiting for your review <span class="count">{{ waiting|length }}</span></h2>
 {% if waiting %}
 <ul class="list">
@@ -20,7 +20,6 @@
       </div>
       <time class="muted" datetime="{{ e.completed_at.isoformat() }}">Completed {{ e.completed_at.strftime('%d %b %Y') }}</time>
     </div>
-    {# Write a review: posts to /reviews/<id>/new. star_input draws the 5 clickable stars. #}
     <form method="post" action="{{ url_for('profiles.create_review', rid=e.request_id) }}" class="review-form">
       {{ star_input('new' ~ e.request_id) }}
       <label class="grow">Comment (optional)<textarea name="comment" rows="2" maxlength="1000" placeholder="What was it like to learn with {{ e.partner_name.split(' ')[0] }}?"></textarea></label>
@@ -33,7 +32,7 @@
 <div class="panel empty"><p>You are all caught up. Completed exchanges you have not reviewed will appear here.</p></div>
 {% endif %}
 
-{# Reviews I already wrote. #}
+{# my reviews: edit or delete #}
 <h2 class="section-title">Reviews you wrote <span class="count">{{ written|length }}</span></h2>
 {% if written %}
 <ul class="list">
@@ -48,7 +47,6 @@
       {{ stars(e.rating) }}
     </div>
     {% if e.comment %}<p class="quote">{{ e.comment }}</p>{% endif %}
-    {# Edit or delete is inside a box that opens on click. #}
     <details class="edit-box">
       <summary>Edit or delete</summary>
       <form method="post" action="{{ url_for('profiles.edit_review', review_id=e.review_id) }}" class="review-form">
@@ -56,7 +54,6 @@
         <label class="grow">Comment<textarea name="comment" rows="2" maxlength="1000">{{ e.comment or '' }}</textarea></label>
         <button class="btn btn-small" type="submit">Save changes</button>
       </form>
-      {# The browser asks to confirm before deleting. #}
       <form method="post" action="{{ url_for('profiles.delete_review', review_id=e.review_id) }}" onsubmit="return confirm('Delete this review?')">
         <button class="btn btn-danger-ghost btn-small" type="submit">Delete review</button>
       </form>
