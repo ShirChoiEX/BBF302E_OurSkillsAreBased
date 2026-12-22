@@ -2,6 +2,14 @@
   {%- if value %}<time datetime="{{ value.isoformat() }}">{{ value.strftime('%d %b %Y, %H:%M') }}</time>{% endif -%}
 {%- endmacro %}
 
+{% macro bubble(m, my_id, other_label, latest) -%}
+  {% set mine = m.sender_id == my_id %}
+  <div class="msg-bubble {{ 'msg-mine' if mine }}" data-message-id="{{ m.message_id }}"{% if latest %} id="latest"{% endif %}>
+    <p class="msg-text">{{ m.message_text }}</p>
+    <span class="msg-meta">{{ 'You' if mine else other_label }}, {{ when(m.sent_at) }}{% if mine %}, {{ 'read ' ~ m.read_at.strftime('%H:%M') if m.read_at else 'not read yet' }}{% endif %}</span>
+  </div>
+{%- endmacro %}
+
 {% macro pager(page, pages, endpoint) -%}
   {% if pages > 1 %}
   <nav class="pager" aria-label="Pages">

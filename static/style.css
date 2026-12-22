@@ -301,8 +301,9 @@ a.who-name:hover { color: var(--brand); }
 .msg-mine .msg-meta { color: rgba(255, 255, 255, .82); }
 .msg-more { align-self: center; font-size: .9rem; font-weight: 600; }
 .msg-empty { margin: auto; color: var(--ink-soft); }
-.msg-composer { display: flex; align-items: flex-end; gap: .75rem; padding: 1rem 1.5rem; border-top: 1px solid var(--line); background: var(--surface); }
-.msg-composer textarea { flex: 1; }
+.msg-composer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; padding: 1rem 1.5rem; border-top: 1px solid var(--line); background: var(--surface); }
+.msg-composer textarea { flex: 1; min-width: 0; }
+.msg-error { flex-basis: 100%; margin: 0; color: var(--danger); }
 .msg-exchanges { scroll-margin-top: 96px; }
 .msg-propose { margin-top: 1.25rem; }
 .msg-actions { display: flex; flex-wrap: wrap; gap: .4rem; }

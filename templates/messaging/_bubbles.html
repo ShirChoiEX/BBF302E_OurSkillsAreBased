@@ -1,0 +1,3 @@
+{% from "messaging/_macros.html" import bubble %}
+{% for m in messages %}{{ bubble(m, g.user.user_id, other_label, loop.last) }}
+{% endfor %}
