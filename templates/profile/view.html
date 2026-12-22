@@ -2,8 +2,10 @@
 {% from 'macros.html' import avatar, stars as star_row %}
 {% block title %}{{ profile.full_name }}{% endblock %}
 {% block content %}
+{# FR-07: the public profile page. The data comes from public_profile() in profiles.py (Q-04). #}
 <div class="profile">
   <aside class="profile-side">
+    {# Left side: picture, name, bio and buttons. #}
     <section class="panel identity">
       {{ avatar(profile.full_name, profile.profile_image_url, profile.user_id, 'lg') }}
       <h1>{{ profile.full_name }}</h1>
@@ -11,6 +13,7 @@
       <p class="joined">Member since {{ profile.created_at.strftime('%B %Y') }}</p>
       {% if profile.bio %}<p class="bio">{{ profile.bio }}</p>{% elif me and me.user_id == profile.user_id %}<p class="bio muted">Add a short bio so people know what you are like to learn with.</p>{% endif %}
       <div class="identity-actions">
+        {# On my own profile: Edit profile. On someone else: Send a message and Report. #}
         {% if me and me.user_id == profile.user_id %}
         <a class="btn btn-small" href="{{ url_for('profiles.edit_profile') }}">Edit profile</a>
         {% elif me %}
@@ -20,6 +23,7 @@
       </div>
     </section>
 
+    {# Skills this member teaches and wants to learn. #}
     <section class="panel skills">
       <h2>Teaches</h2>
       <div class="tags">{% for s in skills.get('OFFER', []) %}<span class="tag tag-offer">{{ s }}</span>{% else %}<span class="muted">Nothing listed yet</span>{% endfor %}</div>
@@ -29,12 +33,14 @@
   </aside>
 
   <section class="profile-main">
+    {# Rating summary from Q-04: average, number of reviews and completed exchanges. #}
     <div class="panel reputation">
       <div class="score">
         <span class="score-number">{{ '%.1f'|format(profile.average_rating) if profile.average_rating else 'New' }}</span>
         {% if profile.average_rating %}{{ star_row(profile.average_rating|round|int) }}{% endif %}
         <span class="muted">{{ profile.review_count }} review{{ 's' if profile.review_count != 1 }}, {{ profile.completed }} completed exchange{{ 's' if profile.completed != 1 }}</span>
       </div>
+      {# One bar per star level. The width is the share of reviews with that many stars. #}
       <div class="bars" aria-label="Rating breakdown">
         {% for n in [5, 4, 3, 2, 1] %}
         {% set count = stars.get(n, 0) %}
@@ -43,12 +49,14 @@
       </div>
     </div>
 
+    {# Reviews, 5 per page, newest first. #}
     <h2 class="section-title">Reviews</h2>
     {% if reviews %}
     <ul class="list reviews">
       {% for r in reviews %}
       <li class="list-item review">
         <div class="review-head">
+          {# A deleted or banned reviewer is shown as text, without a link. #}
           {% if r.status == 'ACTIVE' %}<a href="{{ url_for('profiles.public_profile', uid=r.user_id) }}">{{ r.full_name }}</a>{% else %}<span class="muted">{{ r.full_name if r.status != 'DELETED' else 'Deleted user' }}</span>{% endif %}
           {{ star_row(r.rating) }}
           <time datetime="{{ r.created_at.isoformat() }}">{{ r.created_at.strftime('%d %b %Y') }}</time>
@@ -57,6 +65,7 @@
       </li>
       {% endfor %}
     </ul>
+    {# Newer and Older change ?page= in the address. #}
     {% if pages > 1 %}
     <nav class="pager" aria-label="Review pages">
       {% if page > 1 %}<a class="btn btn-ghost btn-small" href="?page={{ page - 1 }}">Newer</a>{% else %}<span></span>{% endif %}

@@ -1,4 +1,7 @@
 -- Review: Emina Mandzukic
+-- One row per review. A reviewer can review each exchange only once (the UNIQUE key),
+-- the rating is 1 to 5 and nobody can review themselves (the two CHECKs).
+-- RESTRICT foreign keys keep reviews when users or exchanges would be deleted.
 CREATE TABLE `Review` (
   review_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   exchange_request_id INT NOT NULL,

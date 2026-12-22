@@ -10,6 +10,7 @@
     <h2>New report</h2>
     <p>Include the conversation if something happened in your chat, so an admin can read it.</p>
   </div>
+  {# FR-10: the new report form. The server checks every field again. #}
   <form method="post" class="form">
     <div class="form-row">
       <label>Member's username<input name="username" value="{{ form.username }}" required maxlength="50"></label>
@@ -20,12 +21,14 @@
         </select>
       </label>
     </div>
+    {# Ticked: the report includes our chat, so the admin can read it. #}
     <label class="check"><input type="checkbox" name="chat" value="1" {{ 'checked' if form.chat }}> Include our conversation</label>
     <label>What happened? (optional)<textarea name="details" rows="3" maxlength="1000">{{ form.details }}</textarea></label>
     <button class="btn" type="submit">Send report</button>
   </form>
 </section>
 
+{# My own reports and their status (Open, Under review, Resolved, Dismissed). #}
 <h2 class="section-title">Your reports <span class="count">{{ sent|length }}</span></h2>
 {% if sent %}
 <ul class="list">

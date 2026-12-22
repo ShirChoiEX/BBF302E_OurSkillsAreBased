@@ -5,15 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Swapademy{% endblock %} | Swapademy</title>
 <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+{# NFR-05: one stylesheet for the whole site (static/style.css). #}
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+{# NFR-05: one shared layout for every page. Each page fills the blocks below (title, content). #}
+{# Top bar: logo, main menu and account menu. #}
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="{{ url_for('index') }}">
       <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 4H9a4 4 0 0 0 0 8h6a4 4 0 0 1 0 8H6"/><path d="m15.5 1.5 2.5 2.5-2.5 2.5"/><path d="m8.5 17.5-2.5 2.5 2.5 2.5"/></svg></span>
       <span class="brand-name">Swapademy</span>
     </a>
+    {# ep is the current page. It underlines the active menu item. #}
     {% set ep = request.endpoint or '' %}
     {% set admin_pages = ('admin.dashboard', 'admin.reports_page', 'admin.report_page', 'admin.settings_page', 'discovery.admin_skills_page', 'accounts.token_audit') %}
     <nav class="mainnav" aria-label="Main">
@@ -21,6 +25,7 @@
       <a href="{{ url_for('index') }}#browse">Browse</a>
       <a href="{{ url_for('discovery.search_page') }}" class="{{ 'active' if ep == 'discovery.search_page' }}">Discover</a>
       <a href="{{ url_for('discovery.for_you_page') }}" class="{{ 'active' if ep == 'discovery.for_you_page' }}">For you</a>
+      {# Signed-in members see more menu items. Admins also see Admin. #}
       {% if me %}
       <a href="{{ url_for('messaging.inbox_page') }}" class="{{ 'active' if ep in ('messaging.inbox_page', 'messaging.chat_page', 'messaging.new_chat_page') }}">Messages</a>
       <a href="{{ url_for('messaging.exchanges_page') }}" class="{{ 'active' if ep == 'messaging.exchanges_page' }}">Exchanges</a>
@@ -32,6 +37,7 @@
     </nav>
     <div class="account">
       {% if me %}
+      {# The account menu that opens when you click your avatar. #}
       <details class="menu">
         <summary aria-label="Account menu">{{ avatar(me.full_name, me.profile_image_url, me.user_id, 'sm') }}</summary>
         <div class="menu-panel">
@@ -59,10 +65,12 @@
     </div>
   </div>
 </header>
+{# Flash messages: green for success, red for errors. Python sets them with flash(). #}
 {% with messages = get_flashed_messages(with_categories=true) %}
 {% if messages %}<div class="flashes">{% for kind, text in messages %}<p class="flash flash-{{ kind }}" role="status">{{ text }}</p>{% endfor %}</div>{% endif %}
 {% endwith %}
 {% block hero %}{% endblock %}
+{# Each page puts its own content here. #}
 <main class="page {% block page_class %}{% endblock %}">
   {% block content %}{% endblock %}
 </main>

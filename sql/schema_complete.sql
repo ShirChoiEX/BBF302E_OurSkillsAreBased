@@ -37,6 +37,8 @@ CREATE TABLE `AuthToken` (
 
 
 -- UserProfile: Emina Mandzukic
+-- One profile per user. user_id is both the primary key and the foreign key to User,
+-- so a user has at most one profile (a weak entity). Contact email and phone are private.
 CREATE TABLE `UserProfile` (
   user_id INT NOT NULL PRIMARY KEY,
   bio TEXT NULL,
@@ -158,6 +160,9 @@ CREATE TABLE `ExchangeConsent` (
 
 
 -- Review: Emina Mandzukic
+-- One row per review. A reviewer can review each exchange only once (the UNIQUE key),
+-- the rating is 1 to 5 and nobody can review themselves (the two CHECKs).
+-- RESTRICT foreign keys keep reviews when users or exchanges would be deleted.
 CREATE TABLE `Review` (
   review_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   exchange_request_id INT NOT NULL,

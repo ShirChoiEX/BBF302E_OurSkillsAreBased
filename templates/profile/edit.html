@@ -4,7 +4,9 @@
 {% block page_class %}medium{% endblock %}
 {% block content %}
 <h1 class="page-title">Edit profile</h1>
+{# FR-06: the profile edit form. It posts to the same address, /profile/edit. #}
 <form method="post" class="form">
+  {# Public part: everyone can see the picture and the bio. #}
   <section class="panel settings">
     <div class="settings-intro">
       <h2>Public details</h2>
@@ -17,6 +19,7 @@
         <small>Up to 1000 characters.</small></label>
     </div>
   </section>
+  {# Private part: contact details are only shown through contact sharing (Contacts page). #}
   <section class="panel settings">
     <div class="settings-intro">
       <h2>Private contact details</h2>
@@ -27,6 +30,7 @@
       <label>Phone<input name="contact_phone" type="tel" value="{{ profile.contact_phone or '' }}" maxlength="30" placeholder="+90 555 123 45 67"></label>
     </div>
   </section>
+  {# Cancel goes back to my profile. Save profile sends the form. #}
   <div class="form-actions">
     <a class="btn btn-ghost" href="{{ url_for('profiles.me') }}">Cancel</a>
     <button class="btn" type="submit">Save profile</button>

@@ -1,4 +1,6 @@
 -- UserProfile: Emina Mandzukic
+-- One profile per user. user_id is both the primary key and the foreign key to User,
+-- so a user has at most one profile (a weak entity). Contact email and phone are private.
 CREATE TABLE `UserProfile` (
   user_id INT NOT NULL PRIMARY KEY,
   bio TEXT NULL,
