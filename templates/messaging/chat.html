@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "messaging/_macros.html" import when, status_badge, actions %}
+{% from "messaging/_macros.html" import when, bubble, status_badge, actions %}
 {% from "macros.html" import avatar %}
 {% block title %}Chat with {{ other_label }}{% endblock %}
 {% block page_class %}medium{% endblock %}
@@ -35,26 +35,23 @@
 
 <section class="panel chat-panel" aria-labelledby="thread-heading">
   <h2 id="thread-heading" class="sr-only">{{ 'Messages containing “' ~ term ~ '”' if term else 'Messages' }}</h2>
-  <div class="msg-thread">
+  <div class="msg-thread" aria-live="polite">
     {% if older %}
     <a class="msg-more" href="{{ url_for('messaging.chat_page', cid=chat.conversation_id, before_id=older, q=term or None) }}">Show earlier messages</a>
     {% endif %}
     {% for m in messages %}
-      {% set mine = m.sender_id == g.user.user_id %}
-      <div class="msg-bubble {{ 'msg-mine' if mine }}"{% if loop.last %} id="latest"{% endif %}>
-        <p class="msg-text">{{ m.message_text }}</p>
-        <span class="msg-meta">{{ 'You' if mine else other_label }}, {{ when(m.sent_at) }}{% if mine %}, {{ 'read ' ~ m.read_at.strftime('%H:%M') if m.read_at else 'not read yet' }}{% endif %}</span>
-      </div>
+      {{ bubble(m, g.user.user_id, other_label, loop.last) }}
     {% else %}
       <p class="msg-empty">{{ 'No messages in this chat contain “' ~ term ~ '”.' if term else 'No messages yet. Say hello below.' }}</p>
     {% endfor %}
     {% if paged %}<a class="msg-more" href="{{ url_for('messaging.chat_page', cid=chat.conversation_id, q=term or None) }}#latest">Jump to latest messages</a>{% endif %}
   </div>
   {% if other.status == 'ACTIVE' %}
-  <form method="post" action="{{ url_for('messaging.send_page', cid=chat.conversation_id) }}" class="msg-composer">
+  <form method="post" action="{{ url_for('messaging.send_page', cid=chat.conversation_id) }}" class="msg-composer"{% if not paged and not term %} data-send-in-place{% endif %}>
     <label for="message-text" class="sr-only">Message</label>
     <textarea id="message-text" name="message_text" rows="2" maxlength="{{ max_message }}" required placeholder="Write a message (up to {{ max_message }} characters)"></textarea>
     <button class="btn" type="submit">Send</button>
+    <p class="msg-error" role="alert" hidden></p>
   </form>
   {% endif %}
 </section>
@@ -117,3 +114,4 @@
   {% endif %}
 </section>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='chat.js') }}" defer></script>{% endblock %}

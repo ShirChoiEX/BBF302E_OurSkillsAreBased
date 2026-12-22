@@ -159,12 +159,12 @@ def open_conversation(uid, other, listing=None):
 
 # ------------------------------------------- messages, read status (FR-22/23)
 
-def history(chat, uid, before_id=None, term=''):
+def history(chat, uid, before_id=None, term='', after_id=0):
     """One page of messages, oldest first; received unread ones on it become read."""
     rows = query('SELECT message_id,conversation_id,sender_id,message_text,sent_at,read_at '
-                 'FROM Message WHERE conversation_id=%s AND message_id<%s AND message_text LIKE %s '
+                 'FROM Message WHERE conversation_id=%s AND message_id<%s AND message_id>%s AND message_text LIKE %s '
                  'ORDER BY message_id DESC LIMIT %s',
-                 (chat['conversation_id'], before_id or 2147483647, like_pattern(term), HISTORY_SIZE))
+                 (chat['conversation_id'], before_id or 2147483647, after_id, like_pattern(term), HISTORY_SIZE))
     ids = [row['message_id'] for row in rows if row['sender_id'] != uid and row['read_at'] is None]
     if ids:
         placeholders = ','.join(['%s'] * len(ids))
@@ -570,10 +570,22 @@ def chat_page(cid):
 @messaging.post('/messages/<int:cid>')
 @page_login_required
 def send_page(cid):
+    """Send from the chat page. static/chat.js asks for JSON and adds the new bubbles itself;
+    without JavaScript the same form redirects back to the chat."""
     uid = g.user['user_id']
+    in_place = request.accept_mimetypes.best == 'application/json'
     try:
-        send_message(member_chat(cid, uid), uid, request.form.get('message_text', ''))
+        chat = member_chat(cid, uid)
+        send_message(chat, uid, request.form.get('message_text', ''))
+        if in_place:
+            # Everything newer than the last bubble on the page, including replies that arrived meanwhile.
+            rows = history(chat, uid, after_id=positive_id(request.form.get('after_id')) or 0)
+            other = query('SELECT full_name,status FROM `User` WHERE user_id=%s', (chat['other_user_id'],), one=True)
+            other_label = other['full_name'] if other['status'] != 'DELETED' else 'Deleted user'
+            return jsonify(html=render_template('messaging/_bubbles.html', messages=rows, other_label=other_label)), 201
     except Refused as err:
+        if in_place:
+            return error(err.message, err.status)
         if err.status in (403, 404):
             abort(err.status)
         flash(err.message, 'error')
