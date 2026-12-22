@@ -8,21 +8,25 @@ import jwt
 from flask import abort, flash, g, jsonify, redirect, request, url_for
 from db import query
 
+# Signed out tokens: each token id (jti) mapped to its expiry time. Kept in memory, so a Flask restart clears it.
 revoked = {}
 
 
+# Short fingerprint of the bcrypt hash. A new password gives a new fingerprint, so all older tokens stop working.
 def fingerprint(password_hash):
     return hashlib.sha256(password_hash.encode()).hexdigest()[:16]
 
 
+# Make a signed login token (JWT) valid for one hour, with the user id, role, a unique id (jti) and the password fingerprint.
 def issue_token(user_id, password_hash, role):
     now = datetime.now(timezone.utc)
     return jwt.encode(
         {'sub': str(user_id), 'role': role, 'iat': now, 'exp': now + timedelta(hours=1),
          'jti': secrets.token_hex(8), 'pwd': fingerprint(password_hash)},
         os.environ['JWT_SECRET'], algorithm='HS256')
+    
 
-
+# Get the token from the Bearer header (API clients), or else from the cookie (browsers).
 def read_token():
     header = request.headers.get('Authorization', '')
     if header.startswith('Bearer '):
@@ -30,6 +34,7 @@ def read_token():
     return request.cookies.get('token')
 
 
+# Check the signature, expiry, algorithm and required claims. Any problem returns (None, None).
 def decode(token):
     try:
         claims = jwt.decode(token, os.environ['JWT_SECRET'], algorithms=['HS256'],
@@ -39,6 +44,7 @@ def decode(token):
         return None, None
 
 
+# Return the signed in user, or None if the token is fake, expired, signed out, the account is not ACTIVE or the password changed.
 def load_user(token):
     if not token:
         return None
@@ -53,6 +59,7 @@ def load_user(token):
     return user
 
 
+# Sign out: remember this token id until it would expire, and forget entries that already expired.
 def revoke(token):
     claims, _ = decode(token or '')
     if claims:
@@ -62,12 +69,14 @@ def revoke(token):
         revoked[claims['jti']] = claims['exp']
 
 
+# The signed in user for web pages, looked up once per request and cached in g.
 def current_user():
     if 'me' not in g:
         g.me = load_user(request.cookies.get('token'))
     return g.me
 
 
+# For API routes: answer 401 in JSON when there is no valid token.
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
@@ -82,6 +91,7 @@ def login_required(view):
     return wrapped
 
 
+# For web pages: send signed out visitors to the sign in page, and back here afterwards.
 def page_login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
@@ -93,7 +103,7 @@ def page_login_required(view):
         return view(*args, **kwargs)
     return wrapped
 
-
+# For admin pages: require sign in first, then answer 403 unless the role is ADMIN.
 def page_admin_required(view):
     @wraps(view)
     @page_login_required
